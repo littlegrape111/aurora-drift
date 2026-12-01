@@ -445,40 +445,43 @@ function drawWall(ctx, x, y, angle, hp, light) {
   }
   ctx.fillStyle = 'rgba(10, 20, 35, 0.28)';
   ctx.beginPath();
-  ctx.ellipse(0, vertical ? 6 : 14, vertical ? 16 : 46, vertical ? 36 : 9, 0, 0, TAU);
+  ctx.ellipse(0, vertical ? 6 : 14, vertical ? 16 : 80, vertical ? 80 : 9, 0, 0, TAU);
   ctx.fill();
   const s = SPRITES.stake;
   if (s) {
     ctx.imageSmoothingEnabled = false;
     if (!vertical) {
-      // North/south wall: 7 upright stakes in a row + a cross beam.
-      for (let i = 0; i < 7; i += 1) {
-        const px = -42 + i * 14;
-        const dh = (i === 0 || i === 6) ? 62 : (i % 2 === 0 ? 58 : 52);
+      // North/south wall: 11 upright stakes in a row + a cross beam.
+      // The wall spans the full 160px side so the four walls meet at
+      // the corners and really enclose the camp.
+      for (let i = 0; i < 11; i += 1) {
+        const px = -75 + i * 15;
+        const dh = (i === 0 || i === 10) ? 62 : (i % 2 === 0 ? 58 : 52);
         const dw = dh * (s.width / s.height);
         ctx.drawImage(s, px - dw / 2, 14 - dh, dw, dh);
       }
       ctx.fillStyle = lerpColor('#6b4628', '#4a3524', light);
       ctx.strokeStyle = 'rgba(18, 12, 8, 0.75)';
       ctx.lineWidth = 2;
-      ctx.fillRect(-46, -16, 92, 7);
-      ctx.strokeRect(-46, -16, 92, 7);
+      ctx.fillRect(-80, -16, 160, 7);
+      ctx.strokeRect(-80, -16, 160, 7);
     } else {
       // East/west wall: stakes stay upright, stacked along Y with depth.
-      for (let i = 0; i < 7; i += 1) {
-        const py = -30 + i * 10;
-        const dh = (i === 0 || i === 6) ? 58 : 52;
+      // Bases span -80..+80 so the wall meets the north/south walls.
+      for (let i = 0; i < 11; i += 1) {
+        const py = -92 + i * 16;
+        const dh = (i === 0 || i === 10) ? 58 : 52;
         const dw = dh * (s.width / s.height);
         ctx.drawImage(s, -dw / 2, py - dh + 12, dw, dh);
       }
       ctx.fillStyle = lerpColor('#6b4628', '#4a3524', light);
       ctx.strokeStyle = 'rgba(18, 12, 8, 0.75)';
       ctx.lineWidth = 2;
-      ctx.fillRect(-4, -38, 8, 68);
-      ctx.strokeRect(-4, -38, 8, 68);
+      ctx.fillRect(-4, -80, 8, 160);
+      ctx.strokeRect(-4, -80, 8, 160);
     }
     // Corner posts: thick logs with snow caps at both ends of the wall.
-    for (const [ex, ey] of vertical ? [[0, -38], [0, 38]] : [[-46, 0], [46, 0]]) {
+    for (const [ex, ey] of vertical ? [[0, -80], [0, 80]] : [[-80, 0], [80, 0]]) {
       ctx.fillStyle = lerpColor('#7a5a34', '#4a3423', light);
       ctx.beginPath(); ctx.ellipse(ex, ey, 7, 10, 0, 0, TAU); ctx.fill();
       ctx.fillStyle = lerpColor('#eef4fa', '#5a7396', light);
