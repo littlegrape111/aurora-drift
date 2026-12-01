@@ -266,15 +266,15 @@ function drawFire(ctx, x, y, fuel, t, light) {
   // player, shelter and wall keep their own colours instead of washing
   // out to orange (C1: lower alpha than before).
   const pool = ctx.createRadialGradient(x, y + 8, 6, x, y + 8, 150);
-  pool.addColorStop(0, 'rgba(255, 160, 60, 0.3)');
+  pool.addColorStop(0, 'rgba(255, 160, 60, 0.13)');
   pool.addColorStop(1, 'rgba(255, 160, 60, 0)');
   ctx.fillStyle = pool;
   ctx.beginPath();
   ctx.ellipse(x, y + 8, 150, 95, 0, 0, TAU);
   ctx.fill();
   const grad = ctx.createRadialGradient(x, y, 8, x, y, glowR);
-  grad.addColorStop(0, 'rgba(255, 170, 70, 0.35)');
-  grad.addColorStop(0.5, 'rgba(255, 120, 40, 0.12)');
+  grad.addColorStop(0, 'rgba(255, 170, 70, 0.15)');
+  grad.addColorStop(0.5, 'rgba(255, 120, 40, 0.05)');
   grad.addColorStop(1, 'rgba(255, 120, 40, 0)');
   ctx.fillStyle = grad;
   ctx.beginPath();
@@ -436,34 +436,51 @@ function drawShelter(ctx, x, y, light) {
 function drawWall(ctx, x, y, angle, hp, light) {
   ctx.save();
   ctx.translate(x, y);
-  ctx.rotate(angle);
-  if (hp < 12) ctx.globalAlpha = 0.7;
-  // Ground shadow under the row.
-  ctx.fillStyle = 'rgba(10, 20, 35, 0.25)';
+  // 2.5D: stakes stay upright; only the layout changes. A rotated
+  // 90-degree stake reads as a comb lying on the snow, not a wall.
+  const vertical = Math.abs(Math.sin(angle)) > 0.7;
+  if (hp < 12) {
+    ctx.globalAlpha = 0.72;
+    ctx.rotate(0.08);
+  }
+  ctx.fillStyle = 'rgba(10, 20, 35, 0.28)';
   ctx.beginPath();
-  ctx.ellipse(0, 16, 44, 8, 0, 0, TAU);
+  ctx.ellipse(0, vertical ? 6 : 14, vertical ? 16 : 46, vertical ? 36 : 9, 0, 0, TAU);
   ctx.fill();
-  // Chewed-through wall leans: damage you can see, not just a number.
-  if (hp < 12) ctx.rotate(0.12);
-  // Generated stake sprite, one per post, overlapping into a solid
-  // palisade row: spaced-apart thin stakes read as a rake, not a wall.
   const s = SPRITES.stake;
   if (s) {
     ctx.imageSmoothingEnabled = false;
-    for (let i = 0; i < 7; i += 1) {
-      const px = -39 + i * 13;
-      // Taller stakes so the palisade reads as a wall at night, not a
-      // low fence lost in the snow (C3).
-      const dh = i % 2 === 0 ? 64 : 56;
-      const dw = dh * (s.width / s.height);
-      ctx.drawImage(s, px - dw / 2, 14 - dh, dw, dh);
+    if (!vertical) {
+      // North/south wall: 7 upright stakes in a row + a cross beam.
+      for (let i = 0; i < 7; i += 1) {
+        const px = -42 + i * 14;
+        const dh = (i === 0 || i === 6) ? 62 : (i % 2 === 0 ? 58 : 52);
+        const dw = dh * (s.width / s.height);
+        ctx.drawImage(s, px - dw / 2, 14 - dh, dw, dh);
+      }
+      ctx.fillStyle = lerpColor('#6b4628', '#4a3524', light);
+      ctx.strokeStyle = 'rgba(18, 12, 8, 0.75)';
+      ctx.lineWidth = 2;
+      ctx.fillRect(-46, -16, 92, 7);
+      ctx.strokeRect(-46, -16, 92, 7);
+    } else {
+      // East/west wall: stakes stay upright, stacked along Y with depth.
+      for (let i = 0; i < 7; i += 1) {
+        const py = -30 + i * 10;
+        const dh = (i === 0 || i === 6) ? 58 : 52;
+        const dw = dh * (s.width / s.height);
+        ctx.drawImage(s, -dw / 2, py - dh + 12, dw, dh);
+      }
+      ctx.fillStyle = lerpColor('#6b4628', '#4a3524', light);
+      ctx.strokeStyle = 'rgba(18, 12, 8, 0.75)';
+      ctx.lineWidth = 2;
+      ctx.fillRect(-4, -38, 8, 68);
+      ctx.strokeRect(-4, -38, 8, 68);
     }
     ctx.restore();
     return;
   }
-  // Six pointed stakes, spaced apart so each post reads: a palisade,
-  // not a fence. Each stake gets its own dark outline. No crossbar:
-  // a bar across the stakes is what made it read as a ladder.
+  // Fallback (code-drawn stakes, only if the sprite fails to load).
   for (let i = 0; i < 6; i += 1) {
     const px = -38 + i * 15.5;
     const h = 38 + (i % 2 === 0 ? 6 : 0);
@@ -996,18 +1013,18 @@ export function drawWorld(ctx, world, t) {
       if (!f.lit) continue;
       const x = sx(f.x);
       const y = sy(f.y);
-      const grad = ctx.createRadialGradient(x, y, 10, x, y, 300);
-      grad.addColorStop(0, 'rgba(255, 170, 70, 0.38)');
+      const grad = ctx.createRadialGradient(x, y, 10, x, y, 230);
+      grad.addColorStop(0, 'rgba(255, 170, 70, 0.11)');
       grad.addColorStop(1, 'rgba(255, 170, 70, 0)');
       ctx.fillStyle = grad;
       ctx.beginPath();
-      ctx.arc(x, y, 300, 0, TAU);
+      ctx.arc(x, y, 230, 0, TAU);
       ctx.fill();
     }
     const px = sx(world.player.x);
     const py = sy(world.player.y);
     const pgrad = ctx.createRadialGradient(px, py, 8, px, py, 130);
-    pgrad.addColorStop(0, 'rgba(180, 210, 255, 0.18)');
+    pgrad.addColorStop(0, 'rgba(180, 210, 255, 0.06)');
     pgrad.addColorStop(1, 'rgba(180, 210, 255, 0)');
     ctx.fillStyle = pgrad;
     ctx.beginPath();
@@ -1017,7 +1034,7 @@ export function drawWorld(ctx, world, t) {
     // so it does not stack with the campfire glow and wash the player out.
     if (world.player.torch > 0) {
       const tgrad = ctx.createRadialGradient(px, py, 8, px, py, 150);
-      tgrad.addColorStop(0, 'rgba(255, 170, 70, 0.20)');
+      tgrad.addColorStop(0, 'rgba(255, 170, 70, 0.07)');
       tgrad.addColorStop(1, 'rgba(255, 170, 70, 0)');
       ctx.fillStyle = tgrad;
       ctx.beginPath();

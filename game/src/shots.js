@@ -33,9 +33,9 @@ function makePilot(world) {
       if (mode !== 'doomed' && p.torch <= 0 && inv.wood >= CFG.TORCH_WOOD && inv.fiber >= CFG.TORCH_FIBER) out.torch = true;
       const fire = nearestLitFire(world);
       if (fire !== null) {
-        // Stay at the firelight edge (not the bright centre) so the player
-        // reads clearly in the night shots instead of washing out.
-        if (fire.d > 120) {
+        // Stay by the fire (close in, not at the 120px edge) so the
+        // player stands inside the walled camp, not on a wall.
+        if (fire.d > 52) {
           out.mx = (fire.fire.x - p.x) / fire.d;
           out.my = (fire.fire.y - p.y) / fire.d;
         } else if (mode !== 'siege' && fire.fire.fuel < 40 && inv.wood > 0) {
