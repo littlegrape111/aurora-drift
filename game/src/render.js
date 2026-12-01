@@ -281,10 +281,16 @@ function drawFire(ctx, x, y, fuel, t, light) {
   // Generated sprite, bottom-anchored on the ground.
   const s = SPRITES.fire;
   if (s) {
+    // Flame breathes: a small scale flicker around its base.
     ctx.imageSmoothingEnabled = false;
     const w = 88;
     const h = w * (s.height / s.width);
-    ctx.drawImage(s, x - w / 2, y + 18 - h + Math.sin(t * 9) * 1.5, w, h);
+    const breathe = 1 + flick * 0.03;
+    ctx.save();
+    ctx.translate(x, y + 18);
+    ctx.scale(breathe, breathe);
+    ctx.drawImage(s, -w / 2, -h + Math.sin(t * 9) * 1.5, w, h);
+    ctx.restore();
   } else {
   // Stone ring: chunky stones with dark outlines.
   ctx.fillStyle = '#6d7684';
@@ -483,7 +489,7 @@ function drawWall(ctx, x, y, angle, hp, light) {
   ctx.restore();
 }
 
-function drawWolf(ctx, x, y, face, phase, light) {
+function drawWolf(ctx, x, y, face, phase, light, biteCd = 0) {
   ctx.save();
   ctx.translate(x, y);
   // Side profile, flipped toward the player: a wolf seen from above reads
@@ -493,6 +499,10 @@ function drawWolf(ctx, x, y, face, phase, light) {
   // Generated sprite, flipped toward the player, with a trot bob.
   const s = SPRITES.wolf;
   if (s) {
+    // Lunge toward the player for 0.25 s after a bite.
+    const lunge = biteCd > CFG.WOLF_BITE_COOLDOWN - 0.25
+      ? (biteCd - (CFG.WOLF_BITE_COOLDOWN - 0.25)) / 0.25 * 12 : 0;
+    ctx.translate(Math.cos(face) * lunge, Math.sin(face) * lunge);
     // Ground shadow.
     ctx.fillStyle = 'rgba(10, 20, 35, 0.3)';
     ctx.beginPath();
@@ -620,9 +630,20 @@ function drawPlayer(ctx, x, y, world, t) {
     const w = 72;
     const h = w * (s.height / s.width);
     const flip = Math.cos(p.face) >= 0 ? 1 : -1;
+    // Chop swing, broken into poses like the video's action table:
+    // wind up, strike, recover, synced to chopAnim (0.5 -> 0).
+    let rot = 0;
+    if (p.chopAnim > 0) {
+      const prog = (0.5 - p.chopAnim) / 0.5;
+      if (prog < 0.44) rot = -0.3 * (prog / 0.44);
+      else if (prog < 0.72) rot = -0.3 + 0.75 * ((prog - 0.44) / 0.28);
+      else rot = 0.45 * (1 - (prog - 0.72) / 0.28);
+    }
     ctx.save();
+    ctx.translate(0, 22 - h / 2);
+    ctx.rotate(rot);
     ctx.scale(flip, 1);
-    ctx.drawImage(s, -w / 2, 22 - h, w, h);
+    ctx.drawImage(s, -w / 2, -h / 2, w, h);
     ctx.restore();
   } else {
   // Boots: two chunky blocks.
@@ -894,7 +915,7 @@ export function drawWorld(ctx, world, t) {
     } else if (d.kind === 'wolf') {
       const w = d.w;
       const face = Math.atan2(world.player.y - w.y, world.player.x - w.x);
-      drawWolf(ctx, sx(w.x), sy(w.y), face, w.phase, light);
+      drawWolf(ctx, sx(w.x), sy(w.y), face, w.phase, light, w.biteCd);
     } else {
       drawPlayer(ctx, sx(world.player.x), sy(world.player.y), world, t);
     }

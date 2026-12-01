@@ -108,6 +108,21 @@ export function stageShot(name, world) {
   resetWorld(world, world.seed);
   if (name === 'day') {
     simulate(world, 55, 'gather');
+    // Hold the frame mid-chop so the action reads: step forward until
+    // the player is mid-swing. A real frame from a real playthrough,
+    // not a posed one — the pilot keeps playing until a chop lands.
+    const p = world.player;
+    const pilot = makePilot(world);
+    let guard = 0;
+    while (p.chopAnim <= 0.4 && guard < 90) {
+      guard += 1;
+      stepWorld(world, pilot(STEP, 'gather'), STEP);
+    }
+    guard = 0;
+    while (p.chopAnim > 0.2 && guard < 30) {
+      guard += 1;
+      stepWorld(world, pilot(STEP, 'gather'), STEP);
+    }
     return { screen: 'play' };
   }
   if (name === 'cover') {
