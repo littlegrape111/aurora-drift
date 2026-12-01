@@ -731,6 +731,20 @@ function drawPlayer(ctx, x, y, world, t) {
       ctx.stroke();
     }
   }
+  // Torch flame at the hand, flickering while the torch burns.
+  if (p.torch > 0) {
+    const fx = Math.cos(p.face) * 24;
+    const fy = Math.sin(p.face) * 24 - 6;
+    const fl = 1 + Math.sin(t * 12 + x) * 0.15;
+    ctx.fillStyle = '#ff8c1a';
+    ctx.beginPath();
+    ctx.ellipse(fx, fy - 6 * fl, 4.5, 7 * fl, 0, 0, TAU);
+    ctx.fill();
+    ctx.fillStyle = '#ffd166';
+    ctx.beginPath();
+    ctx.ellipse(fx, fy - 4 * fl, 2.5, 4 * fl, 0, 0, TAU);
+    ctx.fill();
+  }
   ctx.restore();
   // A soft ring and a YOU tag, so the character is findable at a glance.
   ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
@@ -994,6 +1008,16 @@ export function drawWorld(ctx, world, t) {
     ctx.beginPath();
     ctx.arc(px, py, 130, 0, TAU);
     ctx.fill();
+    // A lit torch carries its own warm light with the player.
+    if (world.player.torch > 0) {
+      const tgrad = ctx.createRadialGradient(px, py, 8, px, py, 180);
+      tgrad.addColorStop(0, 'rgba(255, 170, 70, 0.30)');
+      tgrad.addColorStop(1, 'rgba(255, 170, 70, 0)');
+      ctx.fillStyle = tgrad;
+      ctx.beginPath();
+      ctx.arc(px, py, 180, 0, TAU);
+      ctx.fill();
+    }
     ctx.restore();
   }
 
@@ -1138,6 +1162,14 @@ export function drawHUD(ctx, world) {
   ctx.font = '16px sans-serif';
   ctx.fillStyle = C.hudMuted;
   ctx.fillText(`${clockText(world)}  ${light > 0.6 ? '☾ night' : light > 0.25 ? 'dusk' : '☀ day'}`, CFG.VIEW_W - 40, 66);
+
+  // Torch countdown, under the clock, so its cost is legible.
+  if (p.torch > 0) {
+    ctx.fillStyle = '#ffb347';
+    ctx.font = 'bold 15px sans-serif';
+    ctx.textAlign = 'right';
+    ctx.fillText(`Torch ${Math.ceil(p.torch)}s`, CFG.VIEW_W - 40, 100);
+  }
 
   // Night is coming: warn before the wolves arrive, with a countdown
   // so the day/night pressure is visible, not just felt.
@@ -1284,7 +1316,7 @@ export function drawHUD(ctx, world) {
   ctx.fillText(`SCORE ${score(world)}`, CFG.VIEW_W - 32, CFG.VIEW_H - 34);
 
   // Context hint, bottom centre.
-  let hint = 'WASD move · E gather · Q eat berry · C campfire · V shelter · B wall · F feed fire';
+  let hint = 'WASD move · E gather · Q eat berry · C campfire · V shelter · B wall · F feed fire · T torch';
   if (world.night && world.wolves.length > 0) hint = 'Wolves hunt at night — stay inside the firelight!';
   else if (world.night) hint = 'Night — keep warm by the fire or the lean-to';
   ctx.font = '13px sans-serif';

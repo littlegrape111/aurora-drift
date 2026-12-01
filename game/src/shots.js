@@ -16,7 +16,7 @@ function makePilot(world) {
   return function pilot(dt, mode) {
     actCd = Math.max(0, actCd - dt);
     const p = world.player;
-    const out = { mx: 0, my: 0, sprint: false, act: false, eat: false, buildFire: false, buildShelter: false, buildWall: false, feed: false };
+    const out = { mx: 0, my: 0, sprint: false, act: false, eat: false, buildFire: false, buildShelter: false, buildWall: false, feed: false, torch: false };
     const inv = world.inv;
     const light = daylight(world);
     const cycle = CFG.DAY_LEN + CFG.NIGHT_LEN;
@@ -28,6 +28,9 @@ function makePilot(world) {
 
     // Night: stay by the fire, or run from the wolves.
     if (world.night) {
+      // Light a torch if the player can afford one, so the night shots
+      // show the portable light.
+      if (mode !== 'doomed' && p.torch <= 0 && inv.wood >= CFG.TORCH_WOOD && inv.fiber >= CFG.TORCH_FIBER) out.torch = true;
       const fire = nearestLitFire(world);
       if (fire !== null) {
         if (fire.d > 90) {

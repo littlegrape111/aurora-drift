@@ -6,12 +6,12 @@ export function createInput(canvas) {
     mouseX: 0, mouseY: 0, mouseDown: false, mouseClicked: false,
     // one-shot flags, set by keydown/click, consumed by readActions()
     act: false, eat: false, buildFire: false, buildShelter: false,
-    buildWall: false, feed: false, pause: false, confirm: false, mute: false,
+    buildWall: false, feed: false, torch: false, pause: false, confirm: false, mute: false,
   };
 
   const KEY_ACTIONS = {
     KeyE: 'act', KeyQ: 'eat', KeyC: 'buildFire', KeyV: 'buildShelter',
-    KeyB: 'buildWall', KeyF: 'feed', KeyP: 'pause', KeyM: 'mute',
+    KeyB: 'buildWall', KeyF: 'feed', KeyT: 'torch', KeyP: 'pause', KeyM: 'mute',
     Enter: 'confirm', Space: 'confirm',
   };
 
@@ -61,12 +61,12 @@ export function createInput(canvas) {
       ...moveVector(),
       act: input.act, eat: input.eat, buildFire: input.buildFire,
       buildShelter: input.buildShelter, buildWall: input.buildWall,
-      feed: input.feed,
+      feed: input.feed, torch: input.torch,
       pause: input.pause, confirm: input.confirm, mute: input.mute,
       clicked: input.mouseClicked, mouseX: input.mouseX, mouseY: input.mouseY,
     };
     input.act = false; input.eat = false; input.buildFire = false;
-    input.buildShelter = false; input.buildWall = false; input.feed = false; input.pause = false;
+    input.buildShelter = false; input.buildWall = false; input.feed = false; input.torch = false; input.pause = false;
     input.confirm = false; input.mute = false; input.mouseClicked = false;
     return out;
   }

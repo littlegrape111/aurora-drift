@@ -56,7 +56,7 @@ export function createWorld(seed) {
       x: CFG.WORLD_W / 2, y: CFG.WORLD_H / 2 + 60,
       health: 100, hunger: 100, warmth: 100,
       face: -Math.PI / 2, moving: false, sprinting: false,
-      chopAnim: 0, hurtFlash: 0, walkPhase: 0,
+      chopAnim: 0, hurtFlash: 0, walkPhase: 0, torch: 0,
     },
     inv: { wood: 0, stone: 0, berry: 0, fiber: 0 },
     resources: [],
@@ -200,6 +200,20 @@ function tryBuildFire(world) {
   say(world, 'Campfire built — wolves will not cross its light');
 }
 
+function tryTorch(world) {
+  const p = world.player;
+  const inv = world.inv;
+  if (p.torch > 0) return;
+  if (inv.wood < CFG.TORCH_WOOD || inv.fiber < CFG.TORCH_FIBER) {
+    say(world, `Torch needs ${CFG.TORCH_WOOD} wood, ${CFG.TORCH_FIBER} fiber`);
+    return;
+  }
+  inv.wood -= CFG.TORCH_WOOD;
+  inv.fiber -= CFG.TORCH_FIBER;
+  p.torch = CFG.TORCH_TIME;
+  say(world, 'Torch lit — carry the light with you');
+}
+
 function tryBuildShelter(world) {
   const p = world.player;
   const inv = world.inv;
@@ -316,8 +330,8 @@ function stepWolves(world, dt) {
   }
 }
 
-// input: {mx, my, sprint, act, eat, buildFire, buildShelter, feed} — act/eat/
-// build* are one-shot flags, consumed here.
+// input: {mx, my, sprint, act, eat, buildFire, buildShelter, buildWall,
+// feed, torch} — act/eat/build*/feed/torch are one-shot flags, consumed here.
 export function stepWorld(world, input, dt) {
   if (world.over) return;
   const p = world.player;
@@ -364,6 +378,7 @@ export function stepWorld(world, input, dt) {
   p.sprinting = p.moving && !!input.sprint;
   p.chopAnim = Math.max(0, p.chopAnim - dt);
   p.hurtFlash = Math.max(0, p.hurtFlash - dt);
+  p.torch = Math.max(0, p.torch - dt);
 
   // One-shot actions.
   if (input.act) {
@@ -383,6 +398,7 @@ export function stepWorld(world, input, dt) {
   if (input.buildShelter) tryBuildShelter(world);
   if (input.buildWall) tryBuildWall(world);
   if (input.feed) tryFeedFire(world);
+  if (input.torch) tryTorch(world);
 
   // Campfires burn fuel through the night.
   for (const f of world.fires) {
