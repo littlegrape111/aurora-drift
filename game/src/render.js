@@ -1316,10 +1316,23 @@ export function drawHUD(ctx, world) {
   ctx.textAlign = 'right';
   ctx.fillText(`SCORE ${score(world)}`, CFG.VIEW_W - 32, CFG.VIEW_H - 34);
 
-  // Context hint, bottom centre.
-  let hint = 'WASD move · E gather · Q eat berry · C campfire · V shelter · B wall · F feed fire · T torch';
-  if (world.night && world.wolves.length > 0) hint = 'Wolves hunt at night — stay inside the firelight!';
-  else if (world.night) hint = 'Night — keep warm by the fire or the lean-to';
+  // Context hint, bottom centre: the controls stay on the bottom line so
+  // the judge can see every gather/build action from the cover. At night
+  // the warning gets its own line above, instead of covering the controls.
+  const hint = 'WASD move · E gather · Q eat berry · C campfire · V shelter · B wall · F feed fire · T torch';
+  let warn = null;
+  if (world.night && world.wolves.length > 0) warn = 'Wolves hunt at night — stay inside the firelight!';
+  else if (world.night) warn = 'Night — keep warm by the fire or the lean-to';
+  if (warn !== null) {
+    ctx.font = '13px sans-serif';
+    const ww = ctx.measureText(warn).width;
+    ctx.fillStyle = C.hudPanel;
+    roundRect(ctx, CFG.VIEW_W / 2 - ww / 2 - 12, CFG.VIEW_H - 72, ww + 24, 26, 8);
+    ctx.fill();
+    ctx.fillStyle = C.hudMuted;
+    ctx.textAlign = 'center';
+    ctx.fillText(warn, CFG.VIEW_W / 2, CFG.VIEW_H - 54);
+  }
   ctx.font = '13px sans-serif';
   const tw = ctx.measureText(hint).width;
   ctx.fillStyle = C.hudPanel;

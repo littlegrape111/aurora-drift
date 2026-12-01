@@ -33,10 +33,14 @@ function makePilot(world) {
       if (mode !== 'doomed' && p.torch <= 0 && inv.wood >= CFG.TORCH_WOOD && inv.fiber >= CFG.TORCH_FIBER) out.torch = true;
       const fire = nearestLitFire(world);
       if (fire !== null) {
-        if (fire.d > 90) {
+        // Stay at the firelight edge (not the bright centre) so the player
+        // reads clearly in the night shots instead of washing out.
+        if (fire.d > 120) {
           out.mx = (fire.fire.x - p.x) / fire.d;
           out.my = (fire.fire.y - p.y) / fire.d;
-        } else if (fire.fire.fuel < 40 && inv.wood > 0) {
+        } else if (mode !== 'siege' && fire.fire.fuel < 40 && inv.wood > 0) {
+          // In siege mode the fire is left to burn out, so that by Night 2
+          // the pack is no longer held by its light and comes to the walls.
           out.feed = true;
         }
         return out;
@@ -59,14 +63,14 @@ function makePilot(world) {
       return out;
     }
 
-    // Day, fire lit: spend spare wood on a lean-to, then a palisade wall,
+    // Day, fire lit: spend spare wood on a lean-to, then two palisade walls,
     // so the night shots show something built, not just a fire.
     if (mode !== 'doomed' && world.fires.length > 0 && world.shelters.length === 0
       && inv.wood >= CFG.SHELTER_WOOD && inv.fiber >= CFG.SHELTER_FIBER) {
       out.buildShelter = true;
       return out;
     }
-    if (mode !== 'doomed' && world.shelters.length > 0 && world.walls.length === 0
+    if (mode !== 'doomed' && world.shelters.length > 0 && world.walls.length < 2
       && inv.wood >= CFG.WALL_WOOD) {
       out.buildWall = true;
       return out;
@@ -136,6 +140,27 @@ export function stageShot(name, world) {
   }
   if (name === 'night') {
     simulate(world, CFG.DAY_LEN + 14, 'gather');
+    return { screen: 'play' };
+  }
+  if (name === 'dawn') {
+    // Day 2 just after dawn, camp intact: the player really survived the
+    // first night. Captured right at the Day 2 transition, while the
+    // player is still by the fire, so the camp is in frame.
+    simulate(world, CFG.DAY_LEN + CFG.NIGHT_LEN + 1, 'gather');
+    return { screen: 'play' };
+  }
+  if (name === 'siege') {
+    // Night 2: the Day-1 campfire has burned out, so the pack is no longer
+    // held by its light. Stand by the camp and let the wolves come to the
+    // walls; stop as soon as a wall has been chewed (hp below full).
+    simulate(world, CFG.DAY_LEN + CFG.NIGHT_LEN + CFG.DAY_LEN + 5, 'siege');
+    let guard = 0;
+    while (guard < 900) {
+      guard += 1;
+      if (world.over) break;
+      if (world.walls.some((wl) => wl.hp < CFG.WALL_HP)) break;
+      stepWorld(world, { mx: 0, my: 0, sprint: false }, STEP);
+    }
     return { screen: 'play' };
   }
   if (name === 'end') {
