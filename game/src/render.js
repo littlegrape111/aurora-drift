@@ -977,6 +977,13 @@ export function drawWorld(ctx, world, t) {
   for (const s of world.shelters) drawables.push({ y: s.y, kind: 'shelter', s });
   for (const wl of world.walls) drawables.push({ y: wl.y, kind: 'wall', wl });
   for (const w of world.wolves) drawables.push({ y: w.y, kind: 'wolf', w });
+  // Camp props (decoration, not interactive): by the first campfire.
+  const fire0 = world.fires[0];
+  if (fire0) {
+    for (const [name, dx, dy] of [['workbench', 55, -50], ['chest', -55, -55], ['logpile', 55, 55], ['barrel', 0, 65]]) {
+      drawables.push({ y: fire0.y + dy, kind: 'prop', name, x: fire0.x + dx });
+    }
+  }
   drawables.push({ y: world.player.y, kind: 'player' });
   drawables.sort((a, b) => a.y - b.y);
 
@@ -1013,6 +1020,14 @@ export function drawWorld(ctx, world, t) {
       const w = d.w;
       const face = Math.atan2(world.player.y - w.y, world.player.x - w.x);
       drawWolf(ctx, sx(w.x), sy(w.y), face, w.phase, light, w.biteCd);
+    } else if (d.kind === 'prop') {
+      const s = SPRITES[d.name];
+      if (s) {
+        ctx.imageSmoothingEnabled = false;
+        const w = 56;
+        const h = w * (s.height / s.width);
+        ctx.drawImage(s, sx(d.x) - w / 2, sy(d.y) - h, w, h);
+      }
     } else {
       drawPlayer(ctx, sx(world.player.x), sy(world.player.y), world, t);
     }

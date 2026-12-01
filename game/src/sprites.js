@@ -4,7 +4,7 @@
 // so the key is removed offline). If a file fails to load, its entry stays
 // empty and the code-drawn art in render.js is used instead, so the game
 // never breaks on a missing asset.
-const NAMES = ['player', 'wolf', 'fire', 'pine', 'shelter', 'stake', 'rock', 'berry', 'fiber'];
+const NAMES = ['player', 'wolf', 'fire', 'pine', 'shelter', 'stake', 'rock', 'berry', 'fiber', 'workbench', 'chest', 'barrel', 'logpile'];
 export const SPRITES = {};
 
 export function loadSprites() {
