@@ -116,7 +116,7 @@ function drawPine(ctx, x, y, size, light, sway) {
   ctx.ellipse(0, 8, size * 0.55, size * 0.16, 0, 0, TAU);
   ctx.fill();
   ctx.fillStyle = '#4a3226';
-  ctx.fillRect(-3, -6, 6, 16);
+  ctx.fillRect(-4, -6, 8, 16);
   const green = lerpColor(C.pine, '#0e2a20', light);
   const snow = lerpColor(C.pineSnow, '#5a7396', light);
   // Thick dark outline on every tier: the Don't Starve lesson — outlines
@@ -126,22 +126,23 @@ function drawPine(ctx, x, y, size, light, sway) {
   for (let i = 0; i < 4; i += 1) {
     const w = size * 1.15 * (1 - i * 0.22);
     const top = -6 - i * size * 0.36;
+    // Chunky trapezoid tier with a flat top, not a triangle.
     ctx.fillStyle = green;
     ctx.beginPath();
-    ctx.moveTo(0, top - size * 0.48);
-    ctx.lineTo(-w / 2, top + size * 0.26);
+    ctx.moveTo(-w * 0.28, top - size * 0.42);
+    ctx.lineTo(w * 0.28, top - size * 0.42);
     ctx.lineTo(w / 2, top + size * 0.26);
+    ctx.lineTo(-w / 2, top + size * 0.26);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
-    // Snow resting on this tier's edge.
+    // Flat snow slab on the tier's top.
     ctx.fillStyle = snow;
     ctx.beginPath();
-    ctx.moveTo(-w * 0.32, top + size * 0.1);
-    ctx.lineTo(0, top - size * 0.48);
-    ctx.lineTo(w * 0.32, top + size * 0.1);
-    ctx.lineTo(w * 0.18, top + size * 0.2);
-    ctx.lineTo(-w * 0.18, top + size * 0.2);
+    ctx.moveTo(-w * 0.28, top - size * 0.42);
+    ctx.lineTo(w * 0.28, top - size * 0.42);
+    ctx.lineTo(w * 0.2, top - size * 0.28);
+    ctx.lineTo(-w * 0.2, top - size * 0.28);
     ctx.closePath();
     ctx.fill();
   }
@@ -158,8 +159,17 @@ function drawRock(ctx, x, y, size, light) {
   ctx.closePath();
   ctx.fill();
   ctx.strokeStyle = 'rgba(15, 22, 34, 0.6)';
-  ctx.lineWidth = 2;
+  ctx.lineWidth = 2.5;
   ctx.stroke();
+  // Dark side facet, split by a hard edge line.
+  ctx.fillStyle = lerpColor('#5d6a7a', '#2c3644', light);
+  ctx.beginPath();
+  ctx.moveTo(x + size * 0.1, y - size * 0.55);
+  ctx.lineTo(x + size * 0.6, y - size * 0.5);
+  ctx.lineTo(x + size, y + size * 0.4);
+  ctx.lineTo(x + size * 0.1, y + size * 0.45);
+  ctx.closePath();
+  ctx.fill();
   ctx.fillStyle = lerpColor(C.rockSnow, '#5a7396', light);
   ctx.beginPath();
   ctx.moveTo(x - size * 0.5, y - size * 0.7);
@@ -177,29 +187,39 @@ function drawBerryBush(ctx, x, y, size, light, ready, t) {
   ctx.arc(x + size * 0.4, y + 2, size * 0.5, 0, TAU);
   ctx.arc(x, y - size * 0.35, size * 0.55, 0, TAU);
   ctx.fill();
+  ctx.strokeStyle = 'rgba(8, 20, 14, 0.6)';
+  ctx.lineWidth = 2;
+  ctx.stroke();
   if (ready) {
     ctx.fillStyle = C.berry;
     for (let i = 0; i < 6; i += 1) {
       const a = (i / 6) * TAU + t * 0.1;
+      const bx = x + Math.cos(a) * size * 0.45;
+      const by = y + Math.sin(a) * size * 0.35;
       ctx.beginPath();
-      ctx.arc(x + Math.cos(a) * size * 0.45, y + Math.sin(a) * size * 0.35, 3.2, 0, TAU);
+      ctx.arc(bx, by, 4, 0, TAU);
       ctx.fill();
+      ctx.fillStyle = '#ff8a8f';
+      ctx.beginPath();
+      ctx.arc(bx - 1.2, by - 1.2, 1.3, 0, TAU);
+      ctx.fill();
+      ctx.fillStyle = C.berry;
     }
   }
 }
 
 function drawFiber(ctx, x, y, size, light, t) {
   ctx.strokeStyle = lerpColor(C.fiber, '#8fa3b8', light);
-  ctx.lineWidth = 2;
-  for (let i = -1; i <= 1; i += 1) {
+  ctx.lineWidth = 3.5;
+  for (let i = -2; i <= 2; i += 1) {
     const sway = Math.sin(t * 1.4 + x * 0.05 + i) * 3;
     ctx.beginPath();
-    ctx.moveTo(x + i * 7, y + 6);
-    ctx.quadraticCurveTo(x + i * 7 + sway, y - 4, x + i * 7 + sway * 1.6, y - size * 0.7);
+    ctx.moveTo(x + i * 5, y + 6);
+    ctx.quadraticCurveTo(x + i * 5 + sway, y - 4, x + i * 5 + sway * 1.6, y - size * 0.7);
     ctx.stroke();
     ctx.fillStyle = lerpColor('#ffffff', '#aebfd2', light);
     ctx.beginPath();
-    ctx.arc(x + i * 7 + sway * 1.6, y - size * 0.7, 4, 0, TAU);
+    ctx.arc(x + i * 5 + sway * 1.6, y - size * 0.7, 5, 0, TAU);
     ctx.fill();
   }
 }
@@ -223,40 +243,45 @@ function drawFire(ctx, x, y, fuel, t, light) {
   ctx.beginPath();
   ctx.arc(x, y, glowR, 0, TAU);
   ctx.fill();
-  // Stone ring.
+  // Stone ring: chunky stones with dark outlines.
   ctx.fillStyle = '#6d7684';
-  for (let i = 0; i < 7; i += 1) {
-    const a = (i / 7) * TAU;
+  ctx.strokeStyle = 'rgba(15, 22, 34, 0.6)';
+  ctx.lineWidth = 2;
+  for (let i = 0; i < 8; i += 1) {
+    const a = (i / 8) * TAU;
     ctx.beginPath();
-    ctx.arc(x + Math.cos(a) * 20, y + Math.sin(a) * 13, 5, 0, TAU);
+    ctx.arc(x + Math.cos(a) * 21, y + Math.sin(a) * 14, 6.5, 0, TAU);
     ctx.fill();
+    ctx.stroke();
   }
   // Logs.
   ctx.strokeStyle = '#5a3a22';
-  ctx.lineWidth = 5;
+  ctx.lineWidth = 7;
   ctx.beginPath();
   ctx.moveTo(x - 12, y + 6);
   ctx.lineTo(x + 12, y - 4);
   ctx.moveTo(x + 12, y + 6);
   ctx.lineTo(x - 12, y - 4);
   ctx.stroke();
-  // Flame: three layered teardrops, taller than before.
+  // Flame: three flat angular teardrops with hard edges, no curves.
   const flame = (scale, color) => {
     const h = (34 + flick * 5) * scale;
     ctx.fillStyle = color;
     ctx.beginPath();
     ctx.moveTo(x, y - h);
-    ctx.quadraticCurveTo(x + 12 * scale, y - h * 0.3, x + 4 * scale, y + 2);
-    ctx.quadraticCurveTo(x, y + 6, x - 4 * scale, y + 2);
-    ctx.quadraticCurveTo(x - 12 * scale, y - h * 0.3, x, y - h);
+    ctx.lineTo(x + 11 * scale, y - h * 0.4);
+    ctx.lineTo(x + 4 * scale, y + 2);
+    ctx.lineTo(x - 4 * scale, y + 2);
+    ctx.lineTo(x - 11 * scale, y - h * 0.4);
+    ctx.closePath();
     ctx.fill();
   };
   flame(1, C.fireEdge);
   flame(0.68, C.fireMid);
   flame(0.4, C.fireCore);
   // Rising embers.
-  for (let i = 0; i < 5; i += 1) {
-    const ph = (t * 0.5 + i / 5) % 1;
+  for (let i = 0; i < 6; i += 1) {
+    const ph = (t * 0.5 + i / 6) % 1;
     ctx.fillStyle = `rgba(255, ${140 + Math.round(ph * 60)}, 40, ${0.9 - ph * 0.7})`;
     ctx.beginPath();
     ctx.arc(x + Math.sin(ph * 12 + i * 2) * 12, y - 12 - ph * 52, 2.2 - ph, 0, TAU);
@@ -304,15 +329,19 @@ function drawShelter(ctx, x, y, light) {
   ctx.lineTo(0, 16);
   ctx.closePath();
   ctx.fill();
-  // Log lines across the lit face.
+  // Log lines across both faces, thick.
   ctx.strokeStyle = lerpColor('#3c2816', '#282016', light);
   ctx.globalAlpha = 0.6;
-  ctx.lineWidth = 2;
+  ctx.lineWidth = 3;
   for (let i = 0; i < 3; i += 1) {
     const yy = 2 - i * 13;
     ctx.beginPath();
     ctx.moveTo(-46 + i * 12, yy);
     ctx.lineTo(-6 + i * 2, yy - 8);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(10 + i * 10, yy - 4);
+    ctx.lineTo(44 - i * 4, yy + 2);
     ctx.stroke();
   }
   ctx.globalAlpha = 1;
@@ -347,24 +376,30 @@ function drawWall(ctx, x, y, angle, hp, light) {
   ctx.translate(x, y);
   ctx.rotate(angle);
   if (hp < 12) ctx.globalAlpha = 0.7;
+  // Ground shadow under the row.
+  ctx.fillStyle = 'rgba(10, 20, 35, 0.25)';
+  ctx.beginPath();
+  ctx.ellipse(0, 16, 44, 8, 0, 0, TAU);
+  ctx.fill();
   // Six pointed stakes, spaced apart so each post reads: a palisade,
-  // not a fence.
+  // not a fence. Each stake gets its own dark outline. No crossbar:
+  // a bar across the stakes is what made it read as a ladder.
   for (let i = 0; i < 6; i += 1) {
     const px = -38 + i * 15.5;
     const h = 38 + (i % 2 === 0 ? 6 : 0);
     ctx.fillStyle = lerpColor(i % 2 ? '#7a5f3c' : '#8a6a44', '#6d563e', light);
     ctx.beginPath();
-    ctx.moveTo(px - 4.5, 14);
-    ctx.lineTo(px - 4.5, -h + 10);
+    ctx.moveTo(px - 6, 14);
+    ctx.lineTo(px - 6, -h + 10);
     ctx.lineTo(px, -h);
-    ctx.lineTo(px + 4.5, -h + 10);
-    ctx.lineTo(px + 4.5, 14);
+    ctx.lineTo(px + 6, -h + 10);
+    ctx.lineTo(px + 6, 14);
     ctx.closePath();
     ctx.fill();
+    ctx.strokeStyle = 'rgba(20, 16, 10, 0.6)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
   }
-  // Lash bar holding the stakes together.
-  ctx.fillStyle = lerpColor('#5d4a33', '#4a3a28', light);
-  ctx.fillRect(-42, 2, 84, 5);
   // Snow caps on the points.
   ctx.fillStyle = lerpColor('#eef4fa', '#5a7396', light);
   for (let i = 0; i < 6; i += 1) {
@@ -404,7 +439,7 @@ function drawWolf(ctx, x, y, face, phase, light) {
   ctx.fill();
   // Legs, trotting: thick and dark so they read.
   ctx.strokeStyle = lerpColor('#4a505c', '#5d6675', light);
-  ctx.lineWidth = 5;
+  ctx.lineWidth = 6;
   ctx.lineCap = 'round';
   const legs = [[-16, trot], [-6, -trot], [7, -trot], [16, trot]];
   for (const [lx, off] of legs) {
@@ -413,18 +448,18 @@ function drawWolf(ctx, x, y, face, phase, light) {
     ctx.lineTo(lx + off, 14);
     ctx.stroke();
   }
-  // Body: mid grey with a dark outline, pale belly. Darker at night so
-  // it does not wash out against the aurora-lit snow.
+  // Body: mid grey with a thick dark outline, pale belly. Darker at night
+  // so it does not wash out against the aurora-lit snow.
   ctx.fillStyle = lerpColor('#98a1b1', '#8b96a8', light);
   ctx.strokeStyle = lerpColor('#2e3440', '#4a5260', light);
-  ctx.lineWidth = 2.5;
+  ctx.lineWidth = 3;
   ctx.beginPath();
-  ctx.ellipse(0, 0, 30, 14, 0, 0, TAU);
+  ctx.ellipse(0, 0, 32, 15, 0, 0, TAU);
   ctx.fill();
   ctx.stroke();
   ctx.fillStyle = lerpColor('#c3ccd9', '#d7dee8', light);
   ctx.beginPath();
-  ctx.ellipse(2, 5, 20, 6, 0, 0, TAU);
+  ctx.ellipse(2, 5, 21, 6, 0, 0, TAU);
   ctx.fill();
   // Dark back stripe.
   ctx.strokeStyle = lerpColor('#4a505c', '#6d7686', light);
@@ -436,9 +471,9 @@ function drawWolf(ctx, x, y, face, phase, light) {
   // Head, ears, snout.
   ctx.fillStyle = lerpColor('#98a1b1', '#8b96a8', light);
   ctx.strokeStyle = lerpColor('#2e3440', '#4a5260', light);
-  ctx.lineWidth = 2.5;
+  ctx.lineWidth = 3;
   ctx.beginPath();
-  ctx.arc(29, -4, 13, 0, TAU);
+  ctx.arc(30, -4, 14, 0, TAU);
   ctx.fill();
   ctx.stroke();
   ctx.beginPath();
@@ -489,46 +524,38 @@ function drawPlayer(ctx, x, y, world, t) {
   // Shadow.
   ctx.fillStyle = 'rgba(0, 0, 0, 0.25)';
   ctx.beginPath();
-  ctx.ellipse(0, 17, 16, 6, 0, 0, TAU);
+  ctx.ellipse(0, 22, 18, 6, 0, 0, TAU);
   ctx.fill();
-  // Boots.
+  // Boots: two chunky blocks.
   ctx.fillStyle = '#3a2e26';
   const step = p.moving ? Math.sin(p.walkPhase) * 4 : 0;
-  ctx.beginPath();
-  ctx.ellipse(-8, 14 + step * 0.4, 6, 4, 0, 0, TAU);
-  ctx.ellipse(8, 14 - step * 0.4, 6, 4, 0, 0, TAU);
-  ctx.fill();
-  // Parka body, bigger than before so the hero reads at small scale.
+  ctx.fillRect(-15, 15 + step * 0.4, 13, 8);
+  ctx.fillRect(2, 15 - step * 0.4, 13, 8);
+  // Blocky parka torso, flat with a dark outline.
   ctx.fillStyle = C.parka;
-  ctx.beginPath();
-  ctx.arc(0, 2, 21, 0, TAU);
+  roundRect(ctx, -22, -16, 44, 34, 10);
   ctx.fill();
-  ctx.strokeStyle = 'rgba(40, 16, 12, 0.65)';
+  ctx.strokeStyle = 'rgba(40, 16, 12, 0.7)';
   ctx.lineWidth = 2.5;
   ctx.stroke();
-  // Parka shading: darker lower half.
-  ctx.fillStyle = 'rgba(0, 0, 0, 0.18)';
-  ctx.beginPath();
-  ctx.arc(0, 2, 21, 0.15 * Math.PI, 0.85 * Math.PI);
-  ctx.fill();
-  // Mustard scarf: the hero's signature, bright against the red parka.
-  ctx.strokeStyle = '#ffc53d';
-  ctx.lineWidth = 6;
-  ctx.beginPath();
-  ctx.arc(0, -6, 13, 0.15 * Math.PI, 0.85 * Math.PI);
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.moveTo(-11, 2);
-  ctx.quadraticCurveTo(-20, 10, -16, 18);
-  ctx.stroke();
+  // Belt.
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.25)';
+  ctx.fillRect(-22, 6, 44, 6);
+  // Mustard scarf: a thick band plus a tail.
+  ctx.fillStyle = '#ffc53d';
+  ctx.fillRect(-22, -16, 44, 10);
+  ctx.fillRect(-28, -12, 8, 20);
   // Fur-trimmed hood.
   ctx.fillStyle = C.fur;
   ctx.beginPath();
-  ctx.arc(0, -5, 14, 0, TAU);
+  ctx.arc(0, -20, 14, 0, TAU);
   ctx.fill();
+  ctx.strokeStyle = 'rgba(40, 16, 12, 0.7)';
+  ctx.lineWidth = 2.5;
+  ctx.stroke();
   ctx.fillStyle = C.skin;
   ctx.beginPath();
-  ctx.arc(Math.cos(p.face) * 3.5, -5 + Math.sin(p.face) * 3.5, 9, 0, TAU);
+  ctx.arc(Math.cos(p.face) * 3.5, -20 + Math.sin(p.face) * 3.5, 9, 0, TAU);
   ctx.fill();
   // Backpack.
   ctx.fillStyle = '#5b4636';
@@ -584,15 +611,15 @@ function drawPlayer(ctx, x, y, world, t) {
   ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
   ctx.lineWidth = 2;
   ctx.beginPath();
-  ctx.arc(x, y + 2, 27, 0, TAU);
+  ctx.arc(x, y + 2, 30, 0, TAU);
   ctx.stroke();
   ctx.fillStyle = C.hudPanel;
-  roundRect(ctx, x - 18, y - 52, 36, 16, 8);
+  roundRect(ctx, x - 18, y - 58, 36, 16, 8);
   ctx.fill();
   ctx.fillStyle = '#ffffff';
   ctx.font = 'bold 10px sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText('YOU', x, y - 40);
+  ctx.fillText('YOU', x, y - 46);
   // Floating damage number, rising and fading with the hurt flash.
   if (p.hurtFlash > 0.2) {
     ctx.globalAlpha = clamp(p.hurtFlash * 2, 0, 1);
@@ -872,15 +899,16 @@ function bar(ctx, x, y, w, h, value, color, label, icon) {
   ctx.fillStyle = C.hudPanel;
   roundRect(ctx, x - 8, y - 8, w + 16, h + 16, 8);
   ctx.fill();
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
   ctx.fillStyle = 'rgba(255, 255, 255, 0.14)';
   roundRect(ctx, x, y, w, h, 4);
   ctx.fill();
   const fw = Math.max(0, w * clamp(value / 100, 0, 1));
   if (fw > 0) {
-    const grad = ctx.createLinearGradient(x, y, x, y + h);
-    grad.addColorStop(0, color);
-    grad.addColorStop(1, 'rgba(0, 0, 0, 0.25)');
-    ctx.fillStyle = grad;
+    // Flat fill, chunky like Forager's bars — no gradient.
+    ctx.fillStyle = color;
     roundRect(ctx, x, y, fw, h, 4);
     ctx.fill();
     // Gloss line on top of the fill.
@@ -1025,6 +1053,10 @@ export function drawHUD(ctx, world) {
       ctx.stroke();
       ctx.setLineDash([]);
     } else {
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.3)';
+      ctx.lineWidth = 1.5;
+      roundRect(ctx, bx, by, 48, 36, 6);
+      ctx.stroke();
       drawItemIcon(s.kind, bx + 24, by + 13);
       ctx.fillStyle = C.hudText;
       ctx.font = 'bold 13px sans-serif';
