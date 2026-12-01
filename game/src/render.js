@@ -972,6 +972,31 @@ export function drawWorld(ctx, world, t) {
     ctx.fillStyle = vg;
     ctx.fillRect(0, 0, CFG.VIEW_W, CFG.VIEW_H);
   }
+
+  // Off-screen wolves at night: a pulsing red chevron pinned to the
+  // screen edge, pointing at the danger the player cannot see yet.
+  if (world.night) {
+    for (const w of world.wolves) {
+      const x = sx(w.x);
+      const y = sy(w.y);
+      if (x > -40 && x < CFG.VIEW_W + 40 && y > -40 && y < CFG.VIEW_H + 40) continue;
+      const ex = Math.max(30, Math.min(CFG.VIEW_W - 30, x));
+      const ey = Math.max(30, Math.min(CFG.VIEW_H - 30, y));
+      const a = Math.atan2(y - ey, x - ex);
+      ctx.save();
+      ctx.translate(ex, ey);
+      ctx.rotate(a);
+      ctx.globalAlpha = 0.75 + 0.25 * Math.sin(t * 6);
+      ctx.fillStyle = '#ff4d4d';
+      ctx.beginPath();
+      ctx.moveTo(16, 0);
+      ctx.lineTo(-10, -11);
+      ctx.lineTo(-10, 11);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+  }
   return cam;
 }
 
@@ -1069,6 +1094,25 @@ export function drawHUD(ctx, world) {
   ctx.font = '16px sans-serif';
   ctx.fillStyle = C.hudMuted;
   ctx.fillText(`${clockText(world)}  ${light > 0.6 ? '☾ night' : light > 0.25 ? 'dusk' : '☀ day'}`, CFG.VIEW_W - 40, 66);
+
+  // Night is coming: warn before the wolves arrive, with a countdown
+  // so the day/night pressure is visible, not just felt.
+  if (!world.night) {
+    const cycle = CFG.DAY_LEN + CFG.NIGHT_LEN;
+    const nightIn = CFG.DAY_LEN - (world.time % cycle);
+    if (nightIn > 0 && nightIn <= 25) {
+      const msg = `Night falls in ${Math.ceil(nightIn)}s — get to your fire!`;
+      ctx.font = 'bold 16px sans-serif';
+      const w = ctx.measureText(msg).width + 48;
+      ctx.fillStyle = 'rgba(20, 24, 40, 0.85)';
+      roundRect(ctx, (CFG.VIEW_W - w) / 2, 16, w, 36, 10);
+      ctx.fill();
+      ctx.fillStyle = '#ffd166';
+      ctx.textAlign = 'center';
+      ctx.fillText(msg, CFG.VIEW_W / 2, 40);
+      ctx.textAlign = 'right';
+    }
+  }
 
   // Inventory icons, drawn with paths: a log, a stone, a berry cluster and
   // a fiber tuft. Emoji glyphs render differently (or not at all) across
