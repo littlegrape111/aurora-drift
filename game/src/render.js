@@ -477,6 +477,13 @@ function drawWall(ctx, x, y, angle, hp, light) {
       ctx.fillRect(-4, -38, 8, 68);
       ctx.strokeRect(-4, -38, 8, 68);
     }
+    // Corner posts: thick logs with snow caps at both ends of the wall.
+    for (const [ex, ey] of vertical ? [[0, -38], [0, 38]] : [[-46, 0], [46, 0]]) {
+      ctx.fillStyle = lerpColor('#7a5a34', '#4a3423', light);
+      ctx.beginPath(); ctx.ellipse(ex, ey, 7, 10, 0, 0, TAU); ctx.fill();
+      ctx.fillStyle = lerpColor('#eef4fa', '#5a7396', light);
+      ctx.beginPath(); ctx.ellipse(ex, ey - 8, 7, 4, 0, 0, TAU); ctx.fill();
+    }
     ctx.restore();
     return;
   }
@@ -539,6 +546,13 @@ function drawWolf(ctx, x, y, face, phase, light, biteCd = 0) {
     ctx.scale(flip, 1);
     ctx.drawImage(s, -w / 2, -h / 2 + trot, w, h);
     ctx.restore();
+    // Red "!!!" while the wolf is in its bite cooldown: it is attacking.
+    if (biteCd > 0) {
+      ctx.fillStyle = '#ff4d4d';
+      ctx.font = 'bold 20px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('!!!', 0, -h / 2 - 12);
+    }
     ctx.restore();
     return;
   }
