@@ -72,6 +72,18 @@ function makePilot(world) {
     }
     if (mode !== 'doomed' && world.shelters.length > 0 && world.walls.length < 2
       && inv.wood >= CFG.WALL_WOOD) {
+      // Second wall: step away from the first one first, or the two stack
+      // on the same spot (same position and angle). Moving also turns the
+      // player, so the second wall gets a different angle.
+      if (world.walls.length === 1) {
+        const w0 = world.walls[0];
+        const d = Math.hypot(p.x - w0.x, p.y - w0.y) || 1;
+        if (d < 120) {
+          out.mx = (p.x - w0.x) / d;
+          out.my = (p.y - w0.y) / d;
+          return out;
+        }
+      }
       out.buildWall = true;
       return out;
     }
@@ -150,16 +162,29 @@ export function stageShot(name, world) {
     return { screen: 'play' };
   }
   if (name === 'siege') {
-    // Night 2: the Day-1 campfire has burned out, so the pack is no longer
-    // held by its light. Stand by the camp and let the wolves come to the
-    // walls; stop as soon as a wall has been chewed (hp below full).
-    simulate(world, CFG.DAY_LEN + CFG.NIGHT_LEN + CFG.DAY_LEN + 5, 'siege');
+    // Night 3: the Day-1 fire only burns at night (120 fuel lasts ~2
+    // nights), so by Night 3 it is out and the pack comes to the walls.
+    // Stand by a wall and wait for a wolf to chew it.
+    simulate(world, CFG.DAY_LEN + CFG.NIGHT_LEN + CFG.DAY_LEN + CFG.NIGHT_LEN + CFG.DAY_LEN + 5, 'siege');
     let guard = 0;
-    while (guard < 900) {
+    while (guard < 1800) {
       guard += 1;
       if (world.over) break;
       if (world.walls.some((wl) => wl.hp < CFG.WALL_HP)) break;
-      stepWorld(world, { mx: 0, my: 0, sprint: false }, STEP);
+      // Move to ~25px from the nearest wall, then stand still; eat if hungry.
+      let w = null;
+      let bd = 1e9;
+      for (const wl of world.walls) {
+        const d = Math.hypot(wl.x - world.player.x, wl.y - world.player.y);
+        if (d < bd) { bd = d; w = wl; }
+      }
+      const input = { mx: 0, my: 0, sprint: false, eat: false };
+      if (w && bd > 25) {
+        input.mx = (w.x - world.player.x) / bd;
+        input.my = (w.y - world.player.y) / bd;
+      }
+      if (world.player.hunger < 45 && world.inv.berry > 0) input.eat = true;
+      stepWorld(world, input, STEP);
     }
     return { screen: 'play' };
   }

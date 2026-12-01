@@ -12,7 +12,7 @@ export function createInput(canvas) {
   const KEY_ACTIONS = {
     KeyE: 'act', KeyQ: 'eat', KeyC: 'buildFire', KeyV: 'buildShelter',
     KeyB: 'buildWall', KeyF: 'feed', KeyT: 'torch', KeyP: 'pause', KeyM: 'mute',
-    Enter: 'confirm', Space: 'confirm',
+    Enter: 'confirm', Space: 'confirm', KeyR: 'confirm',
   };
 
   function onKeyDown(e) {
