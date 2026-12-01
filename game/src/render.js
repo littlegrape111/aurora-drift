@@ -451,13 +451,14 @@ function drawWall(ctx, x, y, angle, hp, light) {
   if (s) {
     ctx.imageSmoothingEnabled = false;
     if (!vertical) {
-      // North/south wall: 13 upright stakes in a row + a cross beam.
-      // The wall spans exactly ±100px, the same as its distance from
-      // the fire, so the four walls meet at the corners with no
-      // overhang — a clean rectangle, not crossed lines.
-      for (let i = 0; i < 13; i += 1) {
-        const px = -96 + i * 16;
-        const dh = (i === 0 || i === 12) ? 62 : (i % 2 === 0 ? 58 : 52);
+      // North/south wall: 11 upright stakes in a row + a cross beam.
+      // The stakes stop at ±80px, short of the corners — the corner
+      // posts (±100px) own the corners. Before, the end stakes reached
+      // ±96px and crossed the east/west end stakes at every corner,
+      // so the fence read as crossed lines, not a rectangle.
+      for (let i = 0; i < 11; i += 1) {
+        const px = -80 + i * 16;
+        const dh = (i === 0 || i === 10) ? 62 : (i % 2 === 0 ? 58 : 52);
         const dw = dh * (s.width / s.height);
         ctx.drawImage(s, px - dw / 2, 14 - dh, dw, dh);
       }
@@ -471,10 +472,11 @@ function drawWall(ctx, x, y, angle, hp, light) {
       ctx.strokeRect(-100, -3, 200, 7);
     } else {
       // East/west wall: stakes stay upright, stacked along Y with depth.
-      // Bases span -96..+96 so the wall meets the north/south walls.
-      for (let i = 0; i < 13; i += 1) {
-        const py = -108 + i * 16;
-        const dh = (i === 0 || i === 12) ? 58 : 52;
+      // Bases span -80..+80, short of the corners, so the corner posts
+      // own the corners and the stakes don't cross the north/south ones.
+      for (let i = 0; i < 11; i += 1) {
+        const py = -92 + i * 16;
+        const dh = (i === 0 || i === 10) ? 58 : 52;
         const dw = dh * (s.width / s.height);
         ctx.drawImage(s, -dw / 2, py - dh + 12, dw, dh);
       }
