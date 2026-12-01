@@ -6,6 +6,7 @@ import { createInput } from './input.js';
 import { createAudio } from './audio.js';
 import { drawWorld, drawHUD, drawTitle, drawGameOver, drawPaused } from './render.js';
 import { stageShot } from './shots.js';
+import { loadSprites } from './sprites.js';
 
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
@@ -45,10 +46,12 @@ function restart() {
 }
 
 // ---- screenshot staging mode: one deterministic frame, no loop ----
+// Sprites load first (local files, fast; a 500 ms cap so a missing asset
+// never blocks the frame) so staged screenshots show the real art.
 if (shot) {
   const staged = stageShot(shot, world);
   screen = staged.screen;
-  draw(0);
+  loadSprites().finally(() => draw(0));
   window.addEventListener('resize', () => draw(0));
 } else {
   function frame(now) {
@@ -110,5 +113,5 @@ if (shot) {
   });
   canvas.addEventListener('mousedown', () => audio.unlock());
   window.addEventListener('keydown', () => audio.unlock(), { once: true });
-  requestAnimationFrame(frame);
+  loadSprites().finally(() => requestAnimationFrame(frame));
 }

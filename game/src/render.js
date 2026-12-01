@@ -3,6 +3,7 @@
 import { CFG } from './config.js';
 import { daylight, clockText, score } from './world.js';
 import { mulberry32, range } from './random.js';
+import { SPRITES } from './sprites.js';
 
 const C = CFG.COLORS;
 const TAU = Math.PI * 2;
@@ -115,6 +116,16 @@ function drawPine(ctx, x, y, size, light, sway) {
   ctx.beginPath();
   ctx.ellipse(0, 8, size * 0.55, size * 0.16, 0, 0, TAU);
   ctx.fill();
+  // Generated sprite: chunky pixels, no smoothing.
+  const s = SPRITES.pine;
+  if (s) {
+    ctx.imageSmoothingEnabled = false;
+    const w = size * 1.6;
+    const h = w * (s.height / s.width);
+    ctx.drawImage(s, -w / 2, 10 - h, w, h);
+    ctx.restore();
+    return;
+  }
   ctx.fillStyle = '#4a3226';
   ctx.fillRect(-4, -6, 8, 16);
   const green = lerpColor(C.pine, '#0e2a20', light);
@@ -150,6 +161,14 @@ function drawPine(ctx, x, y, size, light, sway) {
 }
 
 function drawRock(ctx, x, y, size, light) {
+  const s = SPRITES.rock;
+  if (s) {
+    ctx.imageSmoothingEnabled = false;
+    const w = size * 2.2;
+    const h = w * (s.height / s.width);
+    ctx.drawImage(s, x - w / 2, y + 6 - h, w, h);
+    return;
+  }
   ctx.fillStyle = lerpColor(C.rock, '#3d4a5c', light);
   ctx.beginPath();
   ctx.moveTo(x - size, y + size * 0.5);
@@ -181,6 +200,14 @@ function drawRock(ctx, x, y, size, light) {
 }
 
 function drawBerryBush(ctx, x, y, size, light, ready, t) {
+  const s = SPRITES.berry;
+  if (ready && s) {
+    ctx.imageSmoothingEnabled = false;
+    const w = size * 2.0;
+    const h = w * (s.height / s.width);
+    ctx.drawImage(s, x - w / 2, y + 6 - h, w, h);
+    return;
+  }
   ctx.fillStyle = lerpColor(C.berryBush, '#0f241c', light);
   ctx.beginPath();
   ctx.arc(x - size * 0.4, y, size * 0.55, 0, TAU);
@@ -209,6 +236,14 @@ function drawBerryBush(ctx, x, y, size, light, ready, t) {
 }
 
 function drawFiber(ctx, x, y, size, light, t) {
+  const s = SPRITES.fiber;
+  if (s) {
+    ctx.imageSmoothingEnabled = false;
+    const w = 40;
+    const h = w * (s.height / s.width);
+    ctx.drawImage(s, x - w / 2, y + 6 - h, w, h);
+    return;
+  }
   ctx.strokeStyle = lerpColor(C.fiber, '#8fa3b8', light);
   ctx.lineWidth = 3.5;
   for (let i = -2; i <= 2; i += 1) {
@@ -243,6 +278,14 @@ function drawFire(ctx, x, y, fuel, t, light) {
   ctx.beginPath();
   ctx.arc(x, y, glowR, 0, TAU);
   ctx.fill();
+  // Generated sprite, bottom-anchored on the ground.
+  const s = SPRITES.fire;
+  if (s) {
+    ctx.imageSmoothingEnabled = false;
+    const w = 88;
+    const h = w * (s.height / s.width);
+    ctx.drawImage(s, x - w / 2, y + 18 - h + Math.sin(t * 9) * 1.5, w, h);
+  } else {
   // Stone ring: chunky stones with dark outlines.
   ctx.fillStyle = '#6d7684';
   ctx.strokeStyle = 'rgba(15, 22, 34, 0.6)';
@@ -279,6 +322,7 @@ function drawFire(ctx, x, y, fuel, t, light) {
   flame(1, C.fireEdge);
   flame(0.68, C.fireMid);
   flame(0.4, C.fireCore);
+  }
   // Rising embers.
   for (let i = 0; i < 6; i += 1) {
     const ph = (t * 0.5 + i / 6) % 1;
@@ -311,6 +355,16 @@ function drawShelter(ctx, x, y, light) {
   ctx.beginPath();
   ctx.ellipse(0, 16, 56, 10, 0, 0, TAU);
   ctx.fill();
+  // Generated sprite.
+  const s = SPRITES.shelter;
+  if (s) {
+    ctx.imageSmoothingEnabled = false;
+    const w = 128;
+    const h = w * (s.height / s.width);
+    ctx.drawImage(s, -w / 2, 16 - h, w, h);
+    ctx.restore();
+    return;
+  }
   // A-frame: two roof planes.
   ctx.fillStyle = lerpColor('#7a5a38', '#6b563e', light);
   ctx.beginPath();
@@ -381,6 +435,20 @@ function drawWall(ctx, x, y, angle, hp, light) {
   ctx.beginPath();
   ctx.ellipse(0, 16, 44, 8, 0, 0, TAU);
   ctx.fill();
+  // Generated stake sprite, one per post, overlapping into a solid
+  // palisade row: spaced-apart thin stakes read as a rake, not a wall.
+  const s = SPRITES.stake;
+  if (s) {
+    ctx.imageSmoothingEnabled = false;
+    for (let i = 0; i < 7; i += 1) {
+      const px = -39 + i * 13;
+      const dh = i % 2 === 0 ? 56 : 48;
+      const dw = dh * (s.width / s.height);
+      ctx.drawImage(s, px - dw / 2, 14 - dh, dw, dh);
+    }
+    ctx.restore();
+    return;
+  }
   // Six pointed stakes, spaced apart so each post reads: a palisade,
   // not a fence. Each stake gets its own dark outline. No crossbar:
   // a bar across the stakes is what made it read as a ladder.
@@ -422,6 +490,25 @@ function drawWolf(ctx, x, y, face, phase, light) {
   // as a pill when it faces straight down, so it never rotates to face
   // the player head-on.
   const flip = Math.cos(face) >= 0 ? 1 : -1;
+  // Generated sprite, flipped toward the player, with a trot bob.
+  const s = SPRITES.wolf;
+  if (s) {
+    // Ground shadow.
+    ctx.fillStyle = 'rgba(10, 20, 35, 0.3)';
+    ctx.beginPath();
+    ctx.ellipse(0, 12, 26, 7, 0, 0, TAU);
+    ctx.fill();
+    ctx.imageSmoothingEnabled = false;
+    const w = 96;
+    const h = w * (s.height / s.width);
+    const trot = Math.sin(phase) * 2;
+    ctx.save();
+    ctx.scale(flip, 1);
+    ctx.drawImage(s, -w / 2, -h / 2 + trot, w, h);
+    ctx.restore();
+    ctx.restore();
+    return;
+  }
   ctx.scale(flip, 1);
   const trot = Math.sin(phase) * 5;
   // Ground shadow.
@@ -526,6 +613,18 @@ function drawPlayer(ctx, x, y, world, t) {
   ctx.beginPath();
   ctx.ellipse(0, 22, 18, 6, 0, 0, TAU);
   ctx.fill();
+  const s = SPRITES.player;
+  if (s) {
+    // Generated sprite, flipped when facing left, drawn chunky.
+    ctx.imageSmoothingEnabled = false;
+    const w = 72;
+    const h = w * (s.height / s.width);
+    const flip = Math.cos(p.face) >= 0 ? 1 : -1;
+    ctx.save();
+    ctx.scale(flip, 1);
+    ctx.drawImage(s, -w / 2, 22 - h, w, h);
+    ctx.restore();
+  } else {
   // Boots: two chunky blocks.
   ctx.fillStyle = '#3a2e26';
   const step = p.moving ? Math.sin(p.walkPhase) * 4 : 0;
@@ -584,6 +683,7 @@ function drawPlayer(ctx, x, y, world, t) {
   ctx.closePath();
   ctx.fill();
   ctx.restore();
+  }
   // Chop swing.
   if (p.chopAnim > 0) {
     ctx.strokeStyle = '#d8c9a8';
@@ -611,28 +711,28 @@ function drawPlayer(ctx, x, y, world, t) {
   ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
   ctx.lineWidth = 2;
   ctx.beginPath();
-  ctx.arc(x, y + 2, 30, 0, TAU);
+  ctx.arc(x, y + 2, 40, 0, TAU);
   ctx.stroke();
   ctx.fillStyle = C.hudPanel;
-  roundRect(ctx, x - 18, y - 58, 36, 16, 8);
+  roundRect(ctx, x - 18, y - 82, 36, 16, 8);
   ctx.fill();
   ctx.fillStyle = '#ffffff';
   ctx.font = 'bold 10px sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText('YOU', x, y - 46);
+  ctx.fillText('YOU', x, y - 70);
   // Floating damage number, rising and fading with the hurt flash.
   if (p.hurtFlash > 0.2) {
     ctx.globalAlpha = clamp(p.hurtFlash * 2, 0, 1);
     ctx.fillStyle = '#ff5a5a';
     ctx.font = 'bold 20px sans-serif';
-    ctx.fillText(`-${CFG.WOLF_BITE}`, x, y - 60 - (0.5 - p.hurtFlash) * 40);
+    ctx.fillText(`-${CFG.WOLF_BITE}`, x, y - 88 - (0.5 - p.hurtFlash) * 40);
     ctx.globalAlpha = 1;
   }
   // Pickup sparkles while a fresh "+N ..." toast is up.
   if (world.toastT > 1.2 && world.toast && world.toast.startsWith('+')) {
     for (let i = 0; i < 6; i += 1) {
       const a = (i / 6) * TAU + t * 3;
-      const r = 26 + ((t * 30 + i * 7) % 14);
+      const r = 34 + ((t * 30 + i * 7) % 14);
       ctx.fillStyle = `rgba(255, 220, 120, ${clamp(world.toastT - 1.2, 0, 1)})`;
       ctx.beginPath();
       ctx.arc(x + Math.cos(a) * r, y + Math.sin(a) * r * 0.7, 2.5, 0, TAU);
