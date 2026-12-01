@@ -464,8 +464,11 @@ function drawWall(ctx, x, y, angle, hp, light) {
       ctx.fillStyle = lerpColor('#6b4628', '#4a3524', light);
       ctx.strokeStyle = 'rgba(18, 12, 8, 0.75)';
       ctx.lineWidth = 2;
-      ctx.fillRect(-100, -16, 200, 7);
-      ctx.strokeRect(-100, -16, 200, 7);
+      // Beam sits on the wall line (y=0) so it meets the east/west
+      // beams at the corners: at y=-16 it stopped 12px short and the
+      // fence read as crossed lines, not a rectangle.
+      ctx.fillRect(-100, -3, 200, 7);
+      ctx.strokeRect(-100, -3, 200, 7);
     } else {
       // East/west wall: stakes stay upright, stacked along Y with depth.
       // Bases span -96..+96 so the wall meets the north/south walls.
