@@ -87,12 +87,11 @@ function makePilot(world) {
       && inv.wood >= CFG.WALL_WOOD) {
       // Wall N goes at angle N*90 deg around the fire: N/E/S/W. Walk to
       // the spot first, then build, so the four walls form a square.
-      // The wall lands 56px beyond the player, so stand 54px out for
-      // the wall to land at 110px: with the old 80px target the walls
-      // landed at 110-136px and the 160px walls never met at the corners;
-      // with a 24px target the camp was too tight (80px) and the player
-      // ended up outside the fence at dawn. 110px is roomy and the 220px
-      // walls meet at the corners.
+      // The wall lands 56px beyond the player, so stand 54px out; the
+      // grid snap in tryBuildWall then pulls the centre to exactly
+      // 100px from the fire (N (0,-100), E (100,0), S (0,100), W
+      // (-100,0)), and the 200px walls meet at the corners. Before the
+      // snap, the walls landed at 110-136px and never closed.
       const f = world.fires[0];
       const a = world.walls.length * Math.PI / 2;
       const tx = f.x + Math.cos(a) * 54, ty = f.y + Math.sin(a) * 54;

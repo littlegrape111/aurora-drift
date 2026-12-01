@@ -451,17 +451,12 @@ function drawWall(ctx, x, y, angle, hp, light) {
   if (s) {
     ctx.imageSmoothingEnabled = false;
     if (!vertical) {
-      // North/south wall: 11 upright stakes in a row + a cross beam.
-      // The stakes stop at ±80px, short of the corners — the corner
-      // posts (±100px) own the corners. Before, the end stakes reached
-      // ±96px and crossed the east/west end stakes at every corner,
-      // so the fence read as crossed lines, not a rectangle.
-      for (let i = 0; i < 11; i += 1) {
-        const px = -80 + i * 16;
-        const dh = (i === 0 || i === 10) ? 62 : (i % 2 === 0 ? 58 : 52);
-        const dw = dh * (s.width / s.height);
-        ctx.drawImage(s, px - dw / 2, 14 - dh, dw, dh);
-      }
+      // North/south wall: a cross beam + 11 upright stakes in a row.
+      // Beam first, stakes on top: the beam is the rail the stakes
+      // stand on. The stakes stop at ±80px, short of the corners — the
+      // corner posts (±100px) own the corners. Before, the end stakes
+      // reached ±96px and crossed the east/west end stakes at every
+      // corner, so the fence read as crossed lines, not a rectangle.
       ctx.fillStyle = lerpColor('#6b4628', '#4a3524', light);
       ctx.strokeStyle = 'rgba(18, 12, 8, 0.75)';
       ctx.lineWidth = 2;
@@ -470,21 +465,30 @@ function drawWall(ctx, x, y, angle, hp, light) {
       // fence read as crossed lines, not a rectangle.
       ctx.fillRect(-100, -3, 200, 7);
       ctx.strokeRect(-100, -3, 200, 7);
+      for (let i = 0; i < 11; i += 1) {
+        const px = -80 + i * 16;
+        const dh = (i === 0 || i === 10) ? 62 : (i % 2 === 0 ? 58 : 52);
+        const dw = dh * (s.width / s.height);
+        ctx.drawImage(s, px - dw / 2, 14 - dh, dw, dh);
+      }
     } else {
       // East/west wall: stakes stay upright, stacked along Y with depth.
-      // Bases span -80..+80, short of the corners, so the corner posts
-      // own the corners and the stakes don't cross the north/south ones.
+      // Beam first, stakes on top: the vertical beam used to be drawn
+      // after the stakes and hid them, so the wall read as one long
+      // stick. Bases span -80..+80, short of the corners, so the corner
+      // posts own the corners and the stakes don't cross the north/south
+      // ones.
+      ctx.fillStyle = lerpColor('#6b4628', '#4a3524', light);
+      ctx.strokeStyle = 'rgba(18, 12, 8, 0.75)';
+      ctx.lineWidth = 2;
+      ctx.fillRect(-4, -100, 8, 200);
+      ctx.strokeRect(-4, -100, 8, 200);
       for (let i = 0; i < 11; i += 1) {
         const py = -92 + i * 16;
         const dh = (i === 0 || i === 10) ? 58 : 52;
         const dw = dh * (s.width / s.height);
         ctx.drawImage(s, -dw / 2, py - dh + 12, dw, dh);
       }
-      ctx.fillStyle = lerpColor('#6b4628', '#4a3524', light);
-      ctx.strokeStyle = 'rgba(18, 12, 8, 0.75)';
-      ctx.lineWidth = 2;
-      ctx.fillRect(-4, -100, 8, 200);
-      ctx.strokeRect(-4, -100, 8, 200);
     }
     // Corner posts: thick logs with snow caps at both ends of the wall.
     for (const [ex, ey] of vertical ? [[0, -100], [0, 100]] : [[-100, 0], [100, 0]]) {

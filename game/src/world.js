@@ -237,17 +237,42 @@ function tryBuildWall(world) {
     say(world, `Palisade needs ${CFG.WALL_WOOD} wood`);
     return;
   }
-  inv.wood -= CFG.WALL_WOOD;
   const d = 56;
   // Snap to the nearest horizontal/vertical axis: a diagonal fence reads
   // as a random slash; an axis-aligned one reads as a deliberate wall.
   const angle = Math.round((p.face + Math.PI / 2) / (Math.PI / 2)) * (Math.PI / 2);
-  world.walls.push({
-    x: clamp(p.x + Math.cos(p.face) * d, 40, CFG.WORLD_W - 40),
-    y: clamp(p.y + Math.sin(p.face) * d, 40, CFG.WORLD_H - 40),
-    angle,
-    hp: CFG.WALL_HP,
-  });
+  // Grid-snap the wall centre to the campfire grid (Clash-of-Clans style):
+  // a wall is 200px long, half-length 100px. Horizontal walls (north/south)
+  // sit at X = a multiple of 200, Y = a multiple of 200 + 100, relative to
+  // the fire; vertical walls (east/west) sit at X = a multiple of 200 + 100,
+  // Y = a multiple of 200. Snapping the angle alone left the centres
+  // 15-30px off-axis, so the four walls never closed into a rectangle.
+  let wx = p.x + Math.cos(p.face) * d;
+  let wy = p.y + Math.sin(p.face) * d;
+  const fire = world.fires[0];
+  if (fire) {
+    const rx = wx - fire.x;
+    const ry = wy - fire.y;
+    if (Math.abs(Math.sin(angle)) > 0.7) {
+      wx = fire.x + Math.round((rx - 100) / 200) * 200 + 100;
+      wy = fire.y + Math.round(ry / 200) * 200;
+    } else {
+      wx = fire.x + Math.round(rx / 200) * 200;
+      wy = fire.y + Math.round((ry - 100) / 200) * 200 + 100;
+    }
+  }
+  wx = clamp(wx, 40, CFG.WORLD_W - 40);
+  wy = clamp(wy, 40, CFG.WORLD_H - 40);
+  // One wall per grid cell: a duplicate at the same centre is refused and
+  // the wood is not spent.
+  for (const w of world.walls) {
+    if (Math.abs(w.x - wx) < 1 && Math.abs(w.y - wy) < 1) {
+      say(world, 'A palisade is already there');
+      return;
+    }
+  }
+  inv.wood -= CFG.WALL_WOOD;
+  world.walls.push({ x: wx, y: wy, angle, hp: CFG.WALL_HP });
   world.built += 1;
   say(world, 'Palisade built — it will hold the wolves for a while');
 }
