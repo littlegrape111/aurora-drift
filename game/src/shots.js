@@ -63,26 +63,24 @@ function makePilot(world) {
       return out;
     }
 
-    // Day, fire lit: spend spare wood on a lean-to, then two palisade walls,
-    // so the night shots show something built, not just a fire.
+    // Day, fire lit: spend spare wood on a lean-to, then four palisade
+    // walls around the fire, so the camp is enclosed, not just a fire.
     if (mode !== 'doomed' && world.fires.length > 0 && world.shelters.length === 0
       && inv.wood >= CFG.SHELTER_WOOD && inv.fiber >= CFG.SHELTER_FIBER) {
       out.buildShelter = true;
       return out;
     }
-    if (mode !== 'doomed' && world.shelters.length > 0 && world.walls.length < 2
+    if (mode !== 'doomed' && world.shelters.length > 0 && world.walls.length < 4
       && inv.wood >= CFG.WALL_WOOD) {
-      // Second wall: step away from the first one first, or the two stack
-      // on the same spot (same position and angle). Moving also turns the
-      // player, so the second wall gets a different angle.
-      if (world.walls.length === 1) {
-        const w0 = world.walls[0];
-        const d = Math.hypot(p.x - w0.x, p.y - w0.y) || 1;
-        if (d < 120) {
-          out.mx = (p.x - w0.x) / d;
-          out.my = (p.y - w0.y) / d;
-          return out;
-        }
+      // Wall N goes at angle N*90 deg around the fire: N/E/S/W. Walk to
+      // the spot first, then build, so the four walls form a square.
+      const f = world.fires[0];
+      const a = world.walls.length * Math.PI / 2;
+      const tx = f.x + Math.cos(a) * 80, ty = f.y + Math.sin(a) * 80;
+      const dx = tx - p.x, dy = ty - p.y, dd = Math.hypot(dx, dy) || 1;
+      if (dd > 25) {
+        out.mx = dx / dd; out.my = dy / dd;
+        return out;
       }
       out.buildWall = true;
       return out;
