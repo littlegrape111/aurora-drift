@@ -261,18 +261,20 @@ function drawFiber(ctx, x, y, size, light, t) {
 
 function drawFire(ctx, x, y, fuel, t, light) {
   const flick = Math.sin(t * 9 + x) * 0.5 + Math.sin(t * 17 + y) * 0.5;
-  const glowR = 190 + flick * 10;
-  // Warm pool of light on the snow around the fire.
+  const glowR = 170 + flick * 10;
+  // Warm pool of light on the snow around the fire. Kept soft so the
+  // player, shelter and wall keep their own colours instead of washing
+  // out to orange (C1: lower alpha than before).
   const pool = ctx.createRadialGradient(x, y + 8, 6, x, y + 8, 150);
-  pool.addColorStop(0, 'rgba(255, 160, 60, 0.4)');
+  pool.addColorStop(0, 'rgba(255, 160, 60, 0.3)');
   pool.addColorStop(1, 'rgba(255, 160, 60, 0)');
   ctx.fillStyle = pool;
   ctx.beginPath();
   ctx.ellipse(x, y + 8, 150, 95, 0, 0, TAU);
   ctx.fill();
   const grad = ctx.createRadialGradient(x, y, 8, x, y, glowR);
-  grad.addColorStop(0, 'rgba(255, 170, 70, 0.5)');
-  grad.addColorStop(0.5, 'rgba(255, 120, 40, 0.18)');
+  grad.addColorStop(0, 'rgba(255, 170, 70, 0.35)');
+  grad.addColorStop(0.5, 'rgba(255, 120, 40, 0.12)');
   grad.addColorStop(1, 'rgba(255, 120, 40, 0)');
   ctx.fillStyle = grad;
   ctx.beginPath();
@@ -450,7 +452,9 @@ function drawWall(ctx, x, y, angle, hp, light) {
     ctx.imageSmoothingEnabled = false;
     for (let i = 0; i < 7; i += 1) {
       const px = -39 + i * 13;
-      const dh = i % 2 === 0 ? 56 : 48;
+      // Taller stakes so the palisade reads as a wall at night, not a
+      // low fence lost in the snow (C3).
+      const dh = i % 2 === 0 ? 64 : 56;
       const dw = dh * (s.width / s.height);
       ctx.drawImage(s, px - dw / 2, 14 - dh, dw, dh);
     }
@@ -1009,10 +1013,11 @@ export function drawWorld(ctx, world, t) {
     ctx.beginPath();
     ctx.arc(px, py, 130, 0, TAU);
     ctx.fill();
-    // A lit torch carries its own warm light with the player.
+    // A lit torch carries its own warm light with the player. Kept small
+    // so it does not stack with the campfire glow and wash the player out.
     if (world.player.torch > 0) {
-      const tgrad = ctx.createRadialGradient(px, py, 8, px, py, 180);
-      tgrad.addColorStop(0, 'rgba(255, 170, 70, 0.30)');
+      const tgrad = ctx.createRadialGradient(px, py, 8, px, py, 150);
+      tgrad.addColorStop(0, 'rgba(255, 170, 70, 0.20)');
       tgrad.addColorStop(1, 'rgba(255, 170, 70, 0)');
       ctx.fillStyle = tgrad;
       ctx.beginPath();
