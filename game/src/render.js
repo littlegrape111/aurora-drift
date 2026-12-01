@@ -629,7 +629,9 @@ function drawPlayer(ctx, x, y, world, t) {
     ctx.imageSmoothingEnabled = false;
     const w = 72;
     const h = w * (s.height / s.width);
-    const flip = Math.cos(p.face) >= 0 ? 1 : -1;
+    const flip = Math.cos(p.face) >= 0 ? -1 : 1; // axe is baked into the
+    // sprite's left side, so mirror it when facing right: the axe then
+    // sits on the chop side, not behind the back.
     // Chop swing, broken into poses like the video's action table:
     // wind up, strike, recover, synced to chopAnim (0.5 -> 0).
     let rot = 0;
@@ -861,6 +863,34 @@ export function drawWorld(ctx, world, t) {
   ctx.moveTo(sx(pond.x + 10), sy(pond.y - 40));
   ctx.lineTo(sx(pond.x + 90), sy(pond.y - 50));
   ctx.stroke();
+  // Reeds at the shoreline, so the pond is not a flat empty oval.
+  const reeds = [
+    [pond.x - pond.rx + 15, pond.y - 10],
+    [pond.x - pond.rx * 0.55, pond.y + pond.ry - 12],
+    [pond.x + pond.rx * 0.5, pond.y + pond.ry - 18],
+    [pond.x + pond.rx - 20, pond.y - 30],
+  ];
+  for (const [rx, ry] of reeds) {
+    const bx = sx(rx);
+    const by = sy(ry);
+    if (bx < -20 || bx > CFG.VIEW_W + 20 || by < -20 || by > CFG.VIEW_H + 20) continue;
+    for (let i = 0; i < 5; i += 1) {
+      const ox = (i - 2) * 5;
+      const h = 18 + ((i * 7) % 9);
+      ctx.strokeStyle = lerpColor('#3d6b35', '#1d3320', light);
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(bx + ox, by);
+      ctx.lineTo(bx + ox + (i - 2), by - h);
+      ctx.stroke();
+      if (i % 2 === 0) {
+        ctx.fillStyle = lerpColor('#7a5230', '#4a3220', light);
+        ctx.beginPath();
+        ctx.ellipse(bx + ox + (i - 2), by - h - 3, 2.5, 5, 0, 0, TAU);
+        ctx.fill();
+      }
+    }
+  }
 
   // Stars and aurora belong to the sky, drawn in screen space before entities.
   if (light > 0.25) {
