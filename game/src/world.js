@@ -63,6 +63,7 @@ export function createWorld(seed) {
     wolves: [],
     fires: [],
     shelters: [],
+    walls: [],
     flakes: [],
     gathered: 0,
     built: 0,
@@ -213,6 +214,27 @@ function tryBuildShelter(world) {
   say(world, 'Lean-to built — rest near it to stay warm');
 }
 
+// A palisade wall in front of the player. Wolves stop to chew through it
+// instead of reaching you — every wall is 3 wood not burned in the fire.
+function tryBuildWall(world) {
+  const p = world.player;
+  const inv = world.inv;
+  if (inv.wood < CFG.WALL_WOOD) {
+    say(world, `Palisade needs ${CFG.WALL_WOOD} wood`);
+    return;
+  }
+  inv.wood -= CFG.WALL_WOOD;
+  const d = 56;
+  world.walls.push({
+    x: clamp(p.x + Math.cos(p.face) * d, 40, CFG.WORLD_W - 40),
+    y: clamp(p.y + Math.sin(p.face) * d, 40, CFG.WORLD_H - 40),
+    angle: p.face + Math.PI / 2,
+    hp: CFG.WALL_HP,
+  });
+  world.built += 1;
+  say(world, 'Palisade built — it will hold the wolves for a while');
+}
+
 function tryFeedFire(world) {
   const found = nearestLitFire(world);
   if (found === null || found.d > 120) { say(world, 'No campfire close by'); return; }
@@ -257,6 +279,24 @@ function stepWolves(world, dt) {
       const ty = f.y + Math.sin(w.orbit) * (CFG.FIRE_REPEL + 14);
       w.x += (tx - w.x) * Math.min(1, dt * 2);
       w.y += (ty - w.y) * Math.min(1, dt * 2);
+      continue;
+    }
+    // A palisade wall in the way: stop and chew through it.
+    let wall = null;
+    let wallD = Infinity;
+    for (const wl of world.walls) {
+      const wd = dist(w.x, w.y, wl.x, wl.y);
+      if (wd < wallD) { wallD = wd; wall = wl; }
+    }
+    if (wall !== null && wallD < 52) {
+      if (w.biteCd <= 0) {
+        w.biteCd = CFG.WOLF_BITE_COOLDOWN;
+        wall.hp -= CFG.WOLF_BITE;
+        if (wall.hp <= 0) {
+          world.walls.splice(world.walls.indexOf(wall), 1);
+          say(world, 'A palisade broke!');
+        }
+      }
       continue;
     }
     if (d > 4) {
@@ -341,6 +381,7 @@ export function stepWorld(world, input, dt) {
   }
   if (input.buildFire) tryBuildFire(world);
   if (input.buildShelter) tryBuildShelter(world);
+  if (input.buildWall) tryBuildWall(world);
   if (input.feed) tryFeedFire(world);
 
   // Campfires burn fuel through the night.

@@ -46,6 +46,10 @@ export const CFG = {
   SHELTER_WOOD: 6,
   SHELTER_FIBER: 4,
   SHELTER_RADIUS: 130,
+  // A palisade wall: 3 wood, 30 hit points. Wolves chew through it instead
+  // of reaching you — wood spent on walls is wood not burned in the fire.
+  WALL_WOOD: 3,
+  WALL_HP: 30,
 
   // Wolves.
   WOLF_SPEED: 152,

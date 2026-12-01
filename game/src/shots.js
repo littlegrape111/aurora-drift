@@ -16,7 +16,7 @@ function makePilot(world) {
   return function pilot(dt, mode) {
     actCd = Math.max(0, actCd - dt);
     const p = world.player;
-    const out = { mx: 0, my: 0, sprint: false, act: false, eat: false, buildFire: false, buildShelter: false, feed: false };
+    const out = { mx: 0, my: 0, sprint: false, act: false, eat: false, buildFire: false, buildShelter: false, buildWall: false, feed: false };
     const inv = world.inv;
     const light = daylight(world);
     const cycle = CFG.DAY_LEN + CFG.NIGHT_LEN;
@@ -53,6 +53,19 @@ function makePilot(world) {
     if (mode !== 'doomed' && nightIn < 30 && world.fires.length === 0
       && inv.wood >= CFG.FIRE_WOOD && inv.stone >= CFG.FIRE_STONE) {
       out.buildFire = true;
+      return out;
+    }
+
+    // Day, fire lit: spend spare wood on a lean-to, then a palisade wall,
+    // so the night shots show something built, not just a fire.
+    if (mode !== 'doomed' && world.fires.length > 0 && world.shelters.length === 0
+      && inv.wood >= CFG.SHELTER_WOOD && inv.fiber >= CFG.SHELTER_FIBER) {
+      out.buildShelter = true;
+      return out;
+    }
+    if (mode !== 'doomed' && world.shelters.length > 0 && world.walls.length === 0
+      && inv.wood >= CFG.WALL_WOOD) {
+      out.buildWall = true;
       return out;
     }
 
@@ -95,6 +108,12 @@ export function stageShot(name, world) {
   resetWorld(world, world.seed);
   if (name === 'day') {
     simulate(world, 55, 'gather');
+    return { screen: 'play' };
+  }
+  if (name === 'cover') {
+    // The cover frame: ten seconds into the first night, campfire lit,
+    // lean-to and palisade built, wolves circling the firelight, HUD on.
+    simulate(world, CFG.DAY_LEN + 10, 'gather');
     return { screen: 'play' };
   }
   if (name === 'night') {

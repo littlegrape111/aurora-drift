@@ -19,9 +19,9 @@ screenshot with Chrome DevTools: press F12, then Ctrl+Shift+P, type
 
 | File | URL | Must show |
 |---|---|---|
-| `1-start.jpg` | http://localhost:8080/?shot=start&seed=1 | Title screen "AURORA DRIFT" over the snowy world |
+| `1-cover.jpg` | http://localhost:8080/?shot=cover&seed=1 | Night: lit campfire, lean-to and palisade, wolves circling the firelight, health/hunger/warmth bars, 6-slot backpack — the cover, everything at once |
 | `2-day.jpg` | http://localhost:8080/?shot=day&seed=1 | Daytime: player gathering, health/hunger/warmth bars, backpack with wood/stone/berries/fiber |
-| `3-night.jpg` | http://localhost:8080/?shot=night&seed=1 | Night: lit campfire, aurora, wolves circling outside the firelight |
+| `3-night.jpg` | http://localhost:8080/?shot=night&seed=7 | Night in a different world: lit campfire, aurora, wolves circling outside the firelight |
 | `4-end.jpg` | http://localhost:8080/?shot=end&seed=1 | Game-over screen with days survived and score, campfire + lean-to built |
 
 ## Saving

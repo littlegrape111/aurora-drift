@@ -81,7 +81,7 @@ if (shot) {
           stepWorld(world, actions, STEP);
           acc -= STEP;
           actions.act = false; actions.eat = false; actions.buildFire = false;
-          actions.buildShelter = false; actions.feed = false;
+          actions.buildShelter = false; actions.buildWall = false; actions.feed = false;
         }
         const gained = world.inv.wood + world.inv.stone + world.inv.berry + world.inv.fiber
           - (before.wood + before.stone + before.berry + before.fiber);

@@ -219,14 +219,14 @@ function drawFire(ctx, x, y, fuel, t, light) {
 function drawShelter(ctx, x, y, light) {
   ctx.save();
   ctx.translate(x, y);
-  ctx.fillStyle = lerpColor('#7a5a38', '#3a2f24', light);
+  ctx.fillStyle = lerpColor('#7a5a38', '#6b563e', light);
   ctx.beginPath();
   ctx.moveTo(-42, 14);
   ctx.lineTo(0, -30);
   ctx.lineTo(42, 14);
   ctx.closePath();
   ctx.fill();
-  ctx.fillStyle = lerpColor('#8a6a44', '#453a2c', light);
+  ctx.fillStyle = lerpColor('#8a6a44', '#7d6748', light);
   ctx.beginPath();
   ctx.moveTo(-42, 14);
   ctx.lineTo(0, -30);
@@ -244,12 +244,25 @@ function drawShelter(ctx, x, y, light) {
   ctx.restore();
 }
 
+function drawWall(ctx, x, y, angle, hp, light) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(angle);
+  if (hp < 12) ctx.globalAlpha = 0.7;
+  ctx.fillStyle = lerpColor('#8a6a44', '#7a6248', light);
+  ctx.fillRect(-34, -4, 68, 7);
+  ctx.fillRect(-34, 6, 68, 7);
+  ctx.fillStyle = lerpColor('#6d5233', '#5d4a33', light);
+  for (const px of [-30, 0, 30]) ctx.fillRect(px - 3, -12, 6, 26);
+  ctx.restore();
+}
+
 function drawWolf(ctx, x, y, face, phase, light) {
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(face);
   const trot = Math.sin(phase) * 4;
-  ctx.strokeStyle = lerpColor(C.wolfDark, '#454e5e', light);
+  ctx.strokeStyle = lerpColor(C.wolfDark, '#6d7686', light);
   ctx.lineWidth = 3;
   for (const leg of [-8, -2, 4, 9]) {
     ctx.beginPath();
@@ -257,27 +270,35 @@ function drawWolf(ctx, x, y, face, phase, light) {
     ctx.lineTo(leg + (leg % 2 === 0 ? trot : -trot), 12);
     ctx.stroke();
   }
-  ctx.fillStyle = lerpColor(C.wolf, '#4c5568', light);
+  // Pale grey body with a light outline: wolves must read at night, when
+  // they matter most.
+  ctx.fillStyle = lerpColor(C.wolf, '#aab4c4', light);
+  ctx.strokeStyle = lerpColor('#d7dee8', '#c3cedd', light);
+  ctx.lineWidth = 1.5;
   ctx.beginPath();
-  ctx.ellipse(0, 0, 20, 10, 0, 0, TAU);
+  ctx.ellipse(0, 0, 24, 12, 0, 0, TAU);
   ctx.fill();
+  ctx.stroke();
   ctx.beginPath();
-  ctx.arc(20, -3, 9, 0, TAU);
+  ctx.arc(24, -3, 11, 0, TAU);
   ctx.fill();
+  ctx.stroke();
   ctx.beginPath();
-  ctx.moveTo(16, -10);
-  ctx.lineTo(19, -17);
-  ctx.lineTo(23, -10);
+  ctx.moveTo(19, -12);
+  ctx.lineTo(22, -20);
+  ctx.lineTo(27, -11);
   ctx.closePath();
   ctx.fill();
   ctx.beginPath();
-  ctx.moveTo(-18, 0);
-  ctx.quadraticCurveTo(-30, -4 - trot * 0.5, -32, -10);
-  ctx.quadraticCurveTo(-26, -2, -18, 4);
+  ctx.moveTo(-22, 0);
+  ctx.quadraticCurveTo(-34, -4 - trot * 0.5, -37, -11);
+  ctx.quadraticCurveTo(-30, -2, -22, 4);
   ctx.fill();
+  ctx.shadowColor = C.wolfEye;
+  ctx.shadowBlur = 10;
   ctx.fillStyle = C.wolfEye;
   ctx.beginPath();
-  ctx.arc(23, -5, 2, 0, TAU);
+  ctx.arc(28, -5, 3.5, 0, TAU);
   ctx.fill();
   ctx.restore();
 }
@@ -300,21 +321,21 @@ function drawPlayer(ctx, x, y, world, t) {
   // Parka body.
   ctx.fillStyle = C.parka;
   ctx.beginPath();
-  ctx.arc(0, 2, 15, 0, TAU);
+  ctx.arc(0, 2, 18, 0, TAU);
   ctx.fill();
   // Fur-trimmed hood.
   ctx.fillStyle = C.fur;
   ctx.beginPath();
-  ctx.arc(0, -4, 10.5, 0, TAU);
+  ctx.arc(0, -4, 12, 0, TAU);
   ctx.fill();
   ctx.fillStyle = C.skin;
   ctx.beginPath();
-  ctx.arc(Math.cos(p.face) * 3, -4 + Math.sin(p.face) * 3, 6.5, 0, TAU);
+  ctx.arc(Math.cos(p.face) * 3, -4 + Math.sin(p.face) * 3, 7.5, 0, TAU);
   ctx.fill();
   // Backpack.
   ctx.fillStyle = '#5b4636';
   ctx.beginPath();
-  ctx.arc(-Math.cos(p.face) * 12, -Math.sin(p.face) * 12 + 2, 6, 0, TAU);
+  ctx.arc(-Math.cos(p.face) * 14, -Math.sin(p.face) * 14 + 2, 7, 0, TAU);
   ctx.fill();
   // Chop swing.
   if (p.chopAnim > 0) {
@@ -327,6 +348,19 @@ function drawPlayer(ctx, x, y, world, t) {
     ctx.stroke();
   }
   ctx.restore();
+  // A soft ring and a YOU tag, so the character is findable at a glance.
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(x, y + 2, 23, 0, TAU);
+  ctx.stroke();
+  ctx.fillStyle = C.hudPanel;
+  roundRect(ctx, x - 18, y - 46, 36, 16, 8);
+  ctx.fill();
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold 10px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('YOU', x, y - 34);
 }
 
 export function drawWorld(ctx, world, t) {
@@ -379,6 +413,7 @@ export function drawWorld(ctx, world, t) {
   for (const r of world.resources) drawables.push({ y: r.y, kind: 'resource', r });
   for (const f of world.fires) drawables.push({ y: f.y, kind: 'fire', f });
   for (const s of world.shelters) drawables.push({ y: s.y, kind: 'shelter', s });
+  for (const wl of world.walls) drawables.push({ y: wl.y, kind: 'wall', wl });
   for (const w of world.wolves) drawables.push({ y: w.y, kind: 'wolf', w });
   drawables.push({ y: world.player.y, kind: 'player' });
   drawables.sort((a, b) => a.y - b.y);
@@ -410,6 +445,8 @@ export function drawWorld(ctx, world, t) {
       }
     } else if (d.kind === 'shelter') {
       drawShelter(ctx, sx(d.s.x), sy(d.s.y), light);
+    } else if (d.kind === 'wall') {
+      drawWall(ctx, sx(d.wl.x), sy(d.wl.y), d.wl.angle, d.wl.hp, light);
     } else if (d.kind === 'wolf') {
       const w = d.w;
       const face = Math.atan2(world.player.y - w.y, world.player.x - w.x);
@@ -421,7 +458,7 @@ export function drawWorld(ctx, world, t) {
 
   // Night falls over the world; firelight and the player stay readable.
   if (light > 0.05) {
-    ctx.fillStyle = `rgba(6, 12, 26, ${0.55 * light})`;
+    ctx.fillStyle = `rgba(6, 12, 26, ${0.45 * light})`;
     ctx.fillRect(0, 0, CFG.VIEW_W, CFG.VIEW_H);
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
@@ -429,12 +466,12 @@ export function drawWorld(ctx, world, t) {
       if (!f.lit) continue;
       const x = sx(f.x);
       const y = sy(f.y);
-      const grad = ctx.createRadialGradient(x, y, 10, x, y, 190);
-      grad.addColorStop(0, 'rgba(255, 170, 70, 0.30)');
+      const grad = ctx.createRadialGradient(x, y, 10, x, y, 250);
+      grad.addColorStop(0, 'rgba(255, 170, 70, 0.34)');
       grad.addColorStop(1, 'rgba(255, 170, 70, 0)');
       ctx.fillStyle = grad;
       ctx.beginPath();
-      ctx.arc(x, y, 190, 0, TAU);
+      ctx.arc(x, y, 250, 0, TAU);
       ctx.fill();
     }
     const px = sx(world.player.x);
@@ -473,7 +510,7 @@ export function drawWorld(ctx, world, t) {
 
 function bar(ctx, x, y, w, h, value, color, label) {
   ctx.fillStyle = C.hudPanel;
-  roundRect(ctx, x - 8, y - 8, w + 16, h + 22, 8);
+  roundRect(ctx, x - 8, y - 8, w + 16, h + 16, 8);
   ctx.fill();
   ctx.fillStyle = 'rgba(255, 255, 255, 0.14)';
   roundRect(ctx, x, y, w, h, 4);
@@ -481,13 +518,16 @@ function bar(ctx, x, y, w, h, value, color, label) {
   ctx.fillStyle = color;
   roundRect(ctx, x, y, Math.max(0, w * clamp(value / 100, 0, 1)), h, 4);
   ctx.fill();
-  ctx.fillStyle = C.hudText;
-  ctx.font = 'bold 12px sans-serif';
+  // Label and number live inside the bar, so they never collide with the
+  // next bar down.
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold 11px sans-serif';
   ctx.textAlign = 'left';
-  ctx.textBaseline = 'alphabetic';
-  ctx.fillText(label, x, y + h + 14);
+  ctx.textBaseline = 'middle';
+  ctx.fillText(label, x + 6, y + h / 2 + 0.5);
   ctx.textAlign = 'right';
-  ctx.fillText(String(Math.round(value)), x + w, y + h + 14);
+  ctx.fillText(String(Math.round(value)), x + w - 6, y + h / 2 + 0.5);
+  ctx.textBaseline = 'alphabetic';
 }
 
 export function drawHUD(ctx, world) {
@@ -495,9 +535,9 @@ export function drawHUD(ctx, world) {
   const light = daylight(world);
 
   // Needs, top left.
-  bar(ctx, 24, 24, 210, 12, p.health, C.barHealth, 'HEALTH');
-  bar(ctx, 24, 62, 210, 12, p.hunger, C.barHunger, 'HUNGER');
-  bar(ctx, 24, 100, 210, 12, p.warmth, C.barWarmth, 'WARMTH');
+  bar(ctx, 24, 24, 210, 15, p.health, C.barHealth, 'HEALTH');
+  bar(ctx, 24, 62, 210, 15, p.hunger, C.barHunger, 'HUNGER');
+  bar(ctx, 24, 100, 210, 15, p.warmth, C.barWarmth, 'WARMTH');
 
   // Day and clock, top right.
   ctx.fillStyle = C.hudPanel;
@@ -511,21 +551,46 @@ export function drawHUD(ctx, world) {
   ctx.fillStyle = C.hudMuted;
   ctx.fillText(`${clockText(world)}  ${light > 0.6 ? '☾ night' : light > 0.25 ? 'dusk' : '☀ day'}`, CFG.VIEW_W - 40, 66);
 
-  // Inventory, bottom left.
+  // Inventory: six slots, bottom left. Four carry resources; the last two
+  // are spare slots, drawn empty.
   const inv = world.inv;
+  const slots = [
+    { icon: '🪵', n: inv.wood, color: '#d8a06a' },
+    { icon: '⬢', n: inv.stone, color: '#9aa5b1' },
+    { icon: '●', n: inv.berry, color: '#e5484d' },
+    { icon: '✿', n: inv.fiber, color: '#f4f7fa' },
+    { icon: '', n: null, color: '' },
+    { icon: '', n: null, color: '' },
+  ];
   ctx.fillStyle = C.hudPanel;
-  roundRect(ctx, 16, CFG.VIEW_H - 64, 300, 48, 10);
+  roundRect(ctx, 16, CFG.VIEW_H - 72, 348, 56, 10);
   ctx.fill();
-  ctx.font = 'bold 15px sans-serif';
+  ctx.fillStyle = C.hudMuted;
+  ctx.font = 'bold 10px sans-serif';
   ctx.textAlign = 'left';
-  ctx.fillStyle = '#d8a06a';
-  ctx.fillText(`🪵 ${inv.wood}`, 30, CFG.VIEW_H - 34);
-  ctx.fillStyle = '#9aa5b1';
-  ctx.fillText(`⬢ ${inv.stone}`, 96, CFG.VIEW_H - 34);
-  ctx.fillStyle = '#e5484d';
-  ctx.fillText(`● ${inv.berry} berries`, 162, CFG.VIEW_H - 34);
-  ctx.fillStyle = '#f4f7fa';
-  ctx.fillText(`✿ ${inv.fiber}`, 258, CFG.VIEW_H - 34);
+  ctx.fillText('BACKPACK', 26, CFG.VIEW_H - 58);
+  slots.forEach((s, i) => {
+    const bx = 26 + i * 56;
+    const by = CFG.VIEW_H - 52;
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
+    roundRect(ctx, bx, by, 48, 36, 6);
+    ctx.fill();
+    if (s.n === null) {
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
+      ctx.setLineDash([3, 3]);
+      roundRect(ctx, bx, by, 48, 36, 6);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    } else {
+      ctx.fillStyle = s.color;
+      ctx.font = '15px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(s.icon, bx + 24, by + 16);
+      ctx.fillStyle = C.hudText;
+      ctx.font = 'bold 13px sans-serif';
+      ctx.fillText(String(s.n), bx + 24, by + 32);
+    }
+  });
 
   // Score, bottom right.
   ctx.fillStyle = C.hudPanel;
@@ -537,7 +602,7 @@ export function drawHUD(ctx, world) {
   ctx.fillText(`SCORE ${score(world)}`, CFG.VIEW_W - 32, CFG.VIEW_H - 34);
 
   // Context hint, bottom centre.
-  let hint = 'WASD move · E gather · Q eat berry · C campfire · V shelter · F feed fire';
+  let hint = 'WASD move · E gather · Q eat berry · C campfire · V shelter · B wall · F feed fire';
   if (world.night && world.wolves.length > 0) hint = 'Wolves hunt at night — stay inside the firelight!';
   else if (world.night) hint = 'Night — keep warm by the fire or the lean-to';
   ctx.font = '13px sans-serif';
@@ -548,6 +613,33 @@ export function drawHUD(ctx, world) {
   ctx.fillStyle = C.hudMuted;
   ctx.textAlign = 'center';
   ctx.fillText(hint, CFG.VIEW_W / 2, CFG.VIEW_H - 22);
+
+  // Danger warning: a red arrow at the screen edge for every wolf that is
+  // off screen, so the threat reads before it arrives.
+  const cam = cameraFor(world);
+  for (const w of world.wolves) {
+    const sx = w.x - cam.x;
+    const sy = w.y - cam.y;
+    if (sx >= -10 && sx <= CFG.VIEW_W + 10 && sy >= -10 && sy <= CFG.VIEW_H + 10) continue;
+    const cx = clamp(sx, 30, CFG.VIEW_W - 30);
+    const cy = clamp(sy, 30, CFG.VIEW_H - 30);
+    const ang = Math.atan2(sy - cy, sx - cx);
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(ang);
+    ctx.fillStyle = '#e5484d';
+    ctx.beginPath();
+    ctx.moveTo(12, 0);
+    ctx.lineTo(-8, -9);
+    ctx.lineTo(-8, 9);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+    ctx.fillStyle = '#e5484d';
+    ctx.font = 'bold 11px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('!', cx, cy - 14);
+  }
 
   // Toast, fading.
   if (world.toastT > 0 && world.toast) {
@@ -581,8 +673,8 @@ export function drawTitle(ctx, world, t) {
   ctx.fillStyle = C.hudMuted;
   ctx.font = '15px sans-serif';
   ctx.fillText('WASD / arrows — move      Shift — sprint      E — gather / chop      Q — eat a berry', CFG.VIEW_W / 2, 356);
-  ctx.fillText('C — campfire (4 wood, 2 stone)      V — lean-to (6 wood, 4 fiber)      F — feed the fire', CFG.VIEW_W / 2, 382);
-  ctx.fillText('P — pause      M — mute', CFG.VIEW_W / 2, 408);
+  ctx.fillText('C — campfire (4 wood, 2 stone)      V — lean-to (6 wood, 4 fiber)      B — wall (3 wood)', CFG.VIEW_W / 2, 382);
+  ctx.fillText('F — feed the fire      P — pause      M — mute', CFG.VIEW_W / 2, 408);
   const pulse = 0.65 + 0.35 * Math.sin(t * 3);
   ctx.globalAlpha = pulse;
   ctx.fillStyle = '#ffd166';

@@ -1,0 +1,141 @@
+// Screenshot staging behind ?shot=start|day|night|end&seed=N. Each scene plays
+// the real rules forward from a fresh world, steered by a simple autopilot,
+// so the frame is what a short game really looks like and the same seed
+// always gives the same frame. No scene is faked: the night shot really
+// builds a campfire, the end shot really dies.
+import { CFG } from './config.js';
+import {
+  createWorld, stepWorld, resetWorld, nearestResource, nearestLitFire,
+  daylight,
+} from './world.js';
+
+const STEP = 1 / 30;
+
+function makePilot(world) {
+  let actCd = 0;
+  return function pilot(dt, mode) {
+    actCd = Math.max(0, actCd - dt);
+    const p = world.player;
+    const out = { mx: 0, my: 0, sprint: false, act: false, eat: false, buildFire: false, buildShelter: false, buildWall: false, feed: false };
+    const inv = world.inv;
+    const light = daylight(world);
+    const cycle = CFG.DAY_LEN + CFG.NIGHT_LEN;
+    const timeInCycle = world.time % cycle;
+    const nightIn = CFG.DAY_LEN - timeInCycle; // seconds until night, if day
+
+    // Eat when hungry.
+    if (mode !== 'doomed' && p.hunger < 45 && inv.berry > 0) out.eat = true;
+
+    // Night: stay by the fire, or run from the wolves.
+    if (world.night) {
+      const fire = nearestLitFire(world);
+      if (fire !== null) {
+        if (fire.d > 90) {
+          out.mx = (fire.fire.x - p.x) / fire.d;
+          out.my = (fire.fire.y - p.y) / fire.d;
+        } else if (fire.fire.fuel < 40 && inv.wood > 0) {
+          out.feed = true;
+        }
+        return out;
+      }
+      if (mode === 'doomed') return out; // stand still in the dark
+      const wolf = world.wolves[0];
+      if (wolf) {
+        const d = Math.hypot(p.x - wolf.x, p.y - wolf.y) || 1;
+        out.mx = (p.x - wolf.x) / d;
+        out.my = (p.y - wolf.y) / d;
+        out.sprint = true;
+      }
+      return out;
+    }
+
+    // Day, night coming, fire affordable, none lit: go build one.
+    if (mode !== 'doomed' && nightIn < 30 && world.fires.length === 0
+      && inv.wood >= CFG.FIRE_WOOD && inv.stone >= CFG.FIRE_STONE) {
+      out.buildFire = true;
+      return out;
+    }
+
+    // Day, fire lit: spend spare wood on a lean-to, then a palisade wall,
+    // so the night shots show something built, not just a fire.
+    if (mode !== 'doomed' && world.fires.length > 0 && world.shelters.length === 0
+      && inv.wood >= CFG.SHELTER_WOOD && inv.fiber >= CFG.SHELTER_FIBER) {
+      out.buildShelter = true;
+      return out;
+    }
+    if (mode !== 'doomed' && world.shelters.length > 0 && world.walls.length === 0
+      && inv.wood >= CFG.WALL_WOOD) {
+      out.buildWall = true;
+      return out;
+    }
+
+    // Day: gather what is still needed.
+    let kinds = null;
+    if (inv.wood < 8) kinds = ['pine'];
+    else if (inv.stone < 4) kinds = ['rock'];
+    else if (inv.berry < 6) kinds = ['berry'];
+    else if (inv.fiber < 6) kinds = ['fiber'];
+    else kinds = ['pine', 'rock', 'berry', 'fiber'];
+    const found = nearestResource(world, kinds);
+    if (found === null) return out;
+    const d = Math.max(found.d, 1);
+    if (found.d > CFG.PLAYER_GATHER_RANGE - 8) {
+      out.mx = (found.node.x - p.x) / d;
+      out.my = (found.node.y - p.y) / d;
+      out.sprint = found.d > 260;
+    } else if (actCd <= 0) {
+      out.act = true;
+      actCd = 0.9;
+    }
+    return out;
+  };
+}
+
+function simulate(world, seconds, mode) {
+  const pilot = makePilot(world);
+  const steps = Math.round(seconds / STEP);
+  for (let i = 0; i < steps; i += 1) {
+    if (world.over) break;
+    stepWorld(world, pilot(STEP, mode), STEP);
+  }
+}
+
+/**
+ * Set `world` to the named scene and return the screen to draw over it:
+ * start -> title, day/night -> play, end -> game over.
+ */
+export function stageShot(name, world) {
+  resetWorld(world, world.seed);
+  if (name === 'day') {
+    simulate(world, 55, 'gather');
+    return { screen: 'play' };
+  }
+  if (name === 'cover') {
+    // The cover frame: ten seconds into the first night, campfire lit,
+    // lean-to and palisade built, wolves circling the firelight, HUD on.
+    simulate(world, CFG.DAY_LEN + 10, 'gather');
+    return { screen: 'play' };
+  }
+  if (name === 'night') {
+    simulate(world, CFG.DAY_LEN + 14, 'gather');
+    return { screen: 'play' };
+  }
+  if (name === 'end') {
+    simulate(world, 150, 'gather');
+    // A real death to show the real game-over screen: cold and starving.
+    world.player.health = 2;
+    world.player.hunger = 0;
+    world.player.warmth = 0;
+    let guard = 0;
+    while (!world.over && guard < 600) {
+      guard += 1;
+      stepWorld(world, { mx: 0, my: 0, sprint: false }, STEP);
+    }
+    return { screen: 'over' };
+  }
+  // start (default): a few seconds of morning, title over the live world.
+  simulate(world, 5, 'gather');
+  return { screen: 'title' };
+}
+
+export { createWorld };

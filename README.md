@@ -20,6 +20,7 @@ node serve.ts
 - **Q** — eat a berry (+18 hunger)
 - **C** — build a campfire (4 wood, 2 stone); its light holds the wolves off
 - **V** — build a lean-to (6 wood, 4 fibre); rest near it to stay warm
+- **B** — build a palisade wall (3 wood); wolves stop to chew through it
 - **F** — feed the nearest campfire 1 wood (+60 s of fuel)
 - **P** — pause, **M** — mute, **R / Enter** — try again after game over
 
@@ -27,7 +28,7 @@ Survive the night: hunger drains all the time, warmth drains in the open dark, a
 
 ## Screenshots
 
-The game stages its own screenshot scenes — see [SCREENSHOTS.md](SCREENSHOTS.md). Four shots: title, daytime gathering, night campfire with wolves, game over.
+The game stages its own screenshot scenes — see [SCREENSHOTS.md](SCREENSHOTS.md). Four shots: night cover (fire, lean-to, palisade, wolves, full HUD), daytime gathering, night campfire with wolves in another world, game over.
 
 ## Layout
 
