@@ -69,7 +69,7 @@ export const CFG = {
     snowDay: '#dce8f2',
     snowDriftDay: '#c6d6e6',
     snowNight: '#1c2c48',
-    snowDriftNight: '#24395c',
+    snowDriftNight: '#2a4270',
     pine: '#1f4a38',
     pineSnow: '#e9f2f8',
     rock: '#7d8896',

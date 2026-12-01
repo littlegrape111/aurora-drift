@@ -119,6 +119,10 @@ function drawPine(ctx, x, y, size, light, sway) {
   ctx.fillRect(-3, -6, 6, 16);
   const green = lerpColor(C.pine, '#0e2a20', light);
   const snow = lerpColor(C.pineSnow, '#5a7396', light);
+  // Thick dark outline on every tier: the Don't Starve lesson — outlines
+  // are what make a sprite read against the ground.
+  ctx.strokeStyle = 'rgba(10, 25, 20, 0.55)';
+  ctx.lineWidth = 2;
   for (let i = 0; i < 4; i += 1) {
     const w = size * 1.15 * (1 - i * 0.22);
     const top = -6 - i * size * 0.36;
@@ -129,6 +133,7 @@ function drawPine(ctx, x, y, size, light, sway) {
     ctx.lineTo(w / 2, top + size * 0.26);
     ctx.closePath();
     ctx.fill();
+    ctx.stroke();
     // Snow resting on this tier's edge.
     ctx.fillStyle = snow;
     ctx.beginPath();
@@ -152,6 +157,9 @@ function drawRock(ctx, x, y, size, light) {
   ctx.lineTo(x + size, y + size * 0.4);
   ctx.closePath();
   ctx.fill();
+  ctx.strokeStyle = 'rgba(15, 22, 34, 0.6)';
+  ctx.lineWidth = 2;
+  ctx.stroke();
   ctx.fillStyle = lerpColor(C.rockSnow, '#5a7396', light);
   ctx.beginPath();
   ctx.moveTo(x - size * 0.5, y - size * 0.7);
@@ -200,12 +208,12 @@ function drawFire(ctx, x, y, fuel, t, light) {
   const flick = Math.sin(t * 9 + x) * 0.5 + Math.sin(t * 17 + y) * 0.5;
   const glowR = 190 + flick * 10;
   // Warm pool of light on the snow around the fire.
-  const pool = ctx.createRadialGradient(x, y + 8, 6, x, y + 8, 110);
-  pool.addColorStop(0, 'rgba(255, 160, 60, 0.34)');
+  const pool = ctx.createRadialGradient(x, y + 8, 6, x, y + 8, 150);
+  pool.addColorStop(0, 'rgba(255, 160, 60, 0.4)');
   pool.addColorStop(1, 'rgba(255, 160, 60, 0)');
   ctx.fillStyle = pool;
   ctx.beginPath();
-  ctx.ellipse(x, y + 8, 110, 70, 0, 0, TAU);
+  ctx.ellipse(x, y + 8, 150, 95, 0, 0, TAU);
   ctx.fill();
   const grad = ctx.createRadialGradient(x, y, 8, x, y, glowR);
   grad.addColorStop(0, 'rgba(255, 170, 70, 0.5)');
@@ -286,6 +294,9 @@ function drawShelter(ctx, x, y, light) {
   ctx.lineTo(54, 16);
   ctx.closePath();
   ctx.fill();
+  ctx.strokeStyle = 'rgba(20, 16, 10, 0.6)';
+  ctx.lineWidth = 2.5;
+  ctx.stroke();
   ctx.fillStyle = lerpColor('#8a6a44', '#7d6748', light);
   ctx.beginPath();
   ctx.moveTo(-54, 16);
@@ -492,6 +503,9 @@ function drawPlayer(ctx, x, y, world, t) {
   ctx.beginPath();
   ctx.arc(0, 2, 21, 0, TAU);
   ctx.fill();
+  ctx.strokeStyle = 'rgba(40, 16, 12, 0.65)';
+  ctx.lineWidth = 2.5;
+  ctx.stroke();
   // Parka shading: darker lower half.
   ctx.fillStyle = 'rgba(0, 0, 0, 0.18)';
   ctx.beginPath();
@@ -552,6 +566,18 @@ function drawPlayer(ctx, x, y, world, t) {
     ctx.moveTo(Math.cos(p.face) * 14, Math.sin(p.face) * 14);
     ctx.lineTo(Math.cos(p.face) * (26 + swing), Math.sin(p.face) * (26 + swing) - 8);
     ctx.stroke();
+    // Impact spark at the swing tip.
+    const tipX = Math.cos(p.face) * (26 + swing);
+    const tipY = Math.sin(p.face) * (26 + swing) - 8;
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 2;
+    for (let i = 0; i < 3; i += 1) {
+      const a = p.face + (i - 1) * 0.5;
+      ctx.beginPath();
+      ctx.moveTo(tipX, tipY);
+      ctx.lineTo(tipX + Math.cos(a) * 10, tipY + Math.sin(a) * 10);
+      ctx.stroke();
+    }
   }
   ctx.restore();
   // A soft ring and a YOU tag, so the character is findable at a glance.
@@ -567,11 +593,36 @@ function drawPlayer(ctx, x, y, world, t) {
   ctx.font = 'bold 10px sans-serif';
   ctx.textAlign = 'center';
   ctx.fillText('YOU', x, y - 40);
+  // Floating damage number, rising and fading with the hurt flash.
+  if (p.hurtFlash > 0.2) {
+    ctx.globalAlpha = clamp(p.hurtFlash * 2, 0, 1);
+    ctx.fillStyle = '#ff5a5a';
+    ctx.font = 'bold 20px sans-serif';
+    ctx.fillText(`-${CFG.WOLF_BITE}`, x, y - 60 - (0.5 - p.hurtFlash) * 40);
+    ctx.globalAlpha = 1;
+  }
+  // Pickup sparkles while a fresh "+N ..." toast is up.
+  if (world.toastT > 1.2 && world.toast && world.toast.startsWith('+')) {
+    for (let i = 0; i < 6; i += 1) {
+      const a = (i / 6) * TAU + t * 3;
+      const r = 26 + ((t * 30 + i * 7) % 14);
+      ctx.fillStyle = `rgba(255, 220, 120, ${clamp(world.toastT - 1.2, 0, 1)})`;
+      ctx.beginPath();
+      ctx.arc(x + Math.cos(a) * r, y + Math.sin(a) * r * 0.7, 2.5, 0, TAU);
+      ctx.fill();
+    }
+  }
 }
 
 export function drawWorld(ctx, world, t) {
   const light = daylight(world);
   const cam = cameraFor(world);
+  // Screen shake when bitten: a few pixels of kick, fading with the hurt
+  // flash. Zero when hurtFlash is 0, so staged screenshots are unaffected.
+  if (world.player.hurtFlash > 0) {
+    cam.x += (Math.random() - 0.5) * world.player.hurtFlash * 16;
+    cam.y += (Math.random() - 0.5) * world.player.hurtFlash * 16;
+  }
   const sx = (x) => x - cam.x;
   const sy = (y) => y - cam.y;
 
@@ -587,6 +638,22 @@ export function drawWorld(ctx, world, t) {
     ctx.ellipse(x, y, d.rx, d.ry, 0, 0, TAU);
     ctx.fill();
   }
+  // Trampled snow around the camp: the ground is never bare where the
+  // player lives, the way Forager and Don't Starve never leave a base
+  // sitting on empty terrain.
+  ctx.fillStyle = lerpColor('#dfe7ef', '#2c4266', light);
+  ctx.globalAlpha = 0.5;
+  for (const f of world.fires) {
+    ctx.beginPath();
+    ctx.ellipse(sx(f.x), sy(f.y) + 8, 150, 95, 0, 0, TAU);
+    ctx.fill();
+  }
+  for (const s of world.shelters) {
+    ctx.beginPath();
+    ctx.ellipse(sx(s.x), sy(s.y) + 8, 110, 70, 0, 0, TAU);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
   // Speckles and twigs break up the flat snow; sparkles catch the light.
   for (const s of SPECKS) {
     const x = sx(s.x);
