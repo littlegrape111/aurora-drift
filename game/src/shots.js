@@ -27,8 +27,7 @@ function makePilot(world) {
     if (mode !== 'doomed' && p.hunger < 45 && inv.berry > 0) out.eat = true;
 
     // Night: stay by the fire, or run from the wolves.
-    if (world.night) {
-      // Light a torch if the player can afford one, so the night shots
+    if (world.night) {      // Light a torch if the player can afford one, so the night shots
       // show the portable light.
       if (mode !== 'doomed' && p.torch <= 0 && inv.wood >= CFG.TORCH_WOOD && inv.fiber >= CFG.TORCH_FIBER) out.torch = true;
       const fire = nearestLitFire(world);
@@ -56,6 +55,20 @@ function makePilot(world) {
       return out;
     }
 
+    // Dawn mode: once night ends, stay by the fire so the dawn shot
+    // frames the camp. The plain gather pilot walks off to gather the
+    // moment night ends (t=124), and by t=131 the camp is out of frame.
+    if (mode === 'dawn' && !world.night && world.time > CFG.DAY_LEN + CFG.NIGHT_LEN - 6) {
+      const fire = nearestLitFire(world);
+      if (fire !== null) {
+        if (fire.d > 52) {
+          out.mx = (fire.fire.x - p.x) / fire.d;
+          out.my = (fire.fire.y - p.y) / fire.d;
+        }
+        return out;
+      }
+    }
+
     // Day, night coming, fire affordable, none lit: go build one.
     if (mode !== 'doomed' && nightIn < 30 && world.fires.length === 0
       && inv.wood >= CFG.FIRE_WOOD && inv.stone >= CFG.FIRE_STONE) {
@@ -74,11 +87,17 @@ function makePilot(world) {
       && inv.wood >= CFG.WALL_WOOD) {
       // Wall N goes at angle N*90 deg around the fire: N/E/S/W. Walk to
       // the spot first, then build, so the four walls form a square.
+      // The wall lands 56px beyond the player, so stand 54px out for
+      // the wall to land at 110px: with the old 80px target the walls
+      // landed at 110-136px and the 160px walls never met at the corners;
+      // with a 24px target the camp was too tight (80px) and the player
+      // ended up outside the fence at dawn. 110px is roomy and the 220px
+      // walls meet at the corners.
       const f = world.fires[0];
       const a = world.walls.length * Math.PI / 2;
-      const tx = f.x + Math.cos(a) * 80, ty = f.y + Math.sin(a) * 80;
+      const tx = f.x + Math.cos(a) * 54, ty = f.y + Math.sin(a) * 54;
       const dx = tx - p.x, dy = ty - p.y, dd = Math.hypot(dx, dy) || 1;
-      if (dd > 25) {
+      if (dd > 10) {
         out.mx = dx / dd; out.my = dy / dd;
         return out;
       }
@@ -153,10 +172,10 @@ export function stageShot(name, world) {
     return { screen: 'play' };
   }
   if (name === 'dawn') {
-    // Day 2 just after dawn, camp intact: the player really survived the
-    // first night. Captured right at the Day 2 transition, while the
-    // player is still by the fire, so the camp is in frame.
-    simulate(world, CFG.DAY_LEN + CFG.NIGHT_LEN + 1, 'gather');
+    // Day 2 at dawn, camp intact: the player really survived the first
+    // night. The 'dawn' pilot stays by the fire once night ends, so the
+    // frame shows the enclosed camp in morning light.
+    simulate(world, CFG.DAY_LEN + CFG.NIGHT_LEN + 1, 'dawn');
     return { screen: 'play' };
   }
   if (name === 'siege') {
