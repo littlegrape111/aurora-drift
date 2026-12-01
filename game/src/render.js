@@ -441,6 +441,8 @@ function drawWall(ctx, x, y, angle, hp, light) {
   ctx.beginPath();
   ctx.ellipse(0, 16, 44, 8, 0, 0, TAU);
   ctx.fill();
+  // Chewed-through wall leans: damage you can see, not just a number.
+  if (hp < 12) ctx.rotate(0.12);
   // Generated stake sprite, one per post, overlapping into a solid
   // palisade row: spaced-apart thin stakes read as a rake, not a wall.
   const s = SPRITES.stake;
@@ -779,14 +781,26 @@ export function drawWorld(ctx, world, t) {
   // Ground.
   ctx.fillStyle = lerpColor(C.snowDay, C.snowNight, light);
   ctx.fillRect(0, 0, CFG.VIEW_W, CFG.VIEW_H);
-  ctx.fillStyle = lerpColor(C.snowDriftDay, C.snowDriftNight, light);
+  // Drifts with a soft edge, so the snow reads as a material (like the
+  // smooth aurora and firelight), not flat grey blobs.
+  const driftCol = lerpColor(C.snowDriftDay, C.snowDriftNight, light);
+  const snowCol = lerpColor(C.snowDay, C.snowNight, light);
   for (const d of DRIFTS) {
     const x = sx(d.x);
     const y = sy(d.y);
     if (x < -160 || x > CFG.VIEW_W + 160 || y < -60 || y > CFG.VIEW_H + 60) continue;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(d.rx, d.ry);
+    const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+    g.addColorStop(0, driftCol);
+    g.addColorStop(0.7, driftCol);
+    g.addColorStop(1, snowCol);
+    ctx.fillStyle = g;
     ctx.beginPath();
-    ctx.ellipse(x, y, d.rx, d.ry, 0, 0, TAU);
+    ctx.arc(0, 0, 1, 0, TAU);
     ctx.fill();
+    ctx.restore();
   }
   // Trampled snow around the camp: the ground is never bare where the
   // player lives, the way Forager and Don't Starve never leave a base
