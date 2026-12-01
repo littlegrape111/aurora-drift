@@ -597,15 +597,16 @@ function drawWolf(ctx, x, y, face, phase, light, biteCd = 0) {
   ctx.beginPath();
   ctx.arc(48, -4, 3, 0, TAU);
   ctx.fill();
-  // Two glowing eyes: the face must read at a glance.
+  // Two glowing eyes: the face must read at a glance. Brighter, so the
+  // wolf pops in the thumbnail.
   ctx.shadowColor = C.wolfEye;
-  ctx.shadowBlur = 14;
+  ctx.shadowBlur = 24;
   ctx.fillStyle = C.wolfEye;
   ctx.beginPath();
-  ctx.arc(33, -8, 3.6, 0, TAU);
+  ctx.arc(33, -8, 4.2, 0, TAU);
   ctx.fill();
   ctx.beginPath();
-  ctx.arc(26, -9, 2.6, 0, TAU);
+  ctx.arc(26, -9, 3, 0, TAU);
   ctx.fill();
   ctx.restore();
 }
