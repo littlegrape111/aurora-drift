@@ -239,10 +239,13 @@ function tryBuildWall(world) {
   }
   inv.wood -= CFG.WALL_WOOD;
   const d = 56;
+  // Snap to the nearest horizontal/vertical axis: a diagonal fence reads
+  // as a random slash; an axis-aligned one reads as a deliberate wall.
+  const angle = Math.round((p.face + Math.PI / 2) / (Math.PI / 2)) * (Math.PI / 2);
   world.walls.push({
     x: clamp(p.x + Math.cos(p.face) * d, 40, CFG.WORLD_W - 40),
     y: clamp(p.y + Math.sin(p.face) * d, 40, CFG.WORLD_H - 40),
-    angle: p.face + Math.PI / 2,
+    angle,
     hp: CFG.WALL_HP,
   });
   world.built += 1;
